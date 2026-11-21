@@ -1,191 +1,257 @@
-﻿using BeatSaberMarkupLanguage.Util;
-using Camera2.Behaviours;
+﻿using Camera2.Behaviours;
 using Camera2.Utils;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Camera2.Enums;
+using Camera2.Handler;
+using Camera2.UI;
+using JetBrains.Annotations;
 using UnityEngine;
 using UnityEngine.XR;
+using Zenject;
+using Object = UnityEngine.Object;
 
-namespace Camera2.Managers {
+namespace Camera2.Managers
+{
+    internal static class CamManager
+    {
+        private static ConfigHandler Config => ConfigHandler.Instance;
 
-#if DEBUG
-	public
-#endif
-	static class CamManager {
-		public static Dictionary<string, Cam2> cams { get; private set; } = new Dictionary<string, Cam2>();
-		internal static CamerasViewport customScreen { get; private set; }
-		public static int baseCullingMask { get; internal set; }
-		public static int clearedBaseCullingMask { get; private set; }
+        public static List<Cam2> Cams { get; } = [];
+        internal static CamerasViewport CustomScreen { get; private set; }
+        public static int BaseCullingMask { get; internal set; }
+        public static int ClearedBaseCullingMask { get; private set; }
 
-		public static void Init() {
-			clearedBaseCullingMask = baseCullingMask != 0 ? baseCullingMask : SceneUtil.GetMainCameraButReally().GetComponent<Camera>().cullingMask;
+        public static void Init()
+        {
+            ClearedBaseCullingMask = BaseCullingMask != 0 ? BaseCullingMask : SceneUtil.GetMainCameraButReally().GetComponent<Camera>().cullingMask;
 
-			foreach(int mask in Enum.GetValues(typeof(VisibilityMasks)))
-				clearedBaseCullingMask &= ~mask;
+            foreach (int mask in Enum.GetValues(typeof(VisibilityMasks)))
+            {
+                ClearedBaseCullingMask &= ~mask;
+            }
 
-			//Adding _THIS_IS_NORMAL so that ends up in the stupid warning Unity logs when having a SS overlay w/ active VR
-			customScreen = new GameObject("Cam2_Viewport_THIS_IS_NORMAL").AddComponent<CamerasViewport>();
+            //Adding _THIS_IS_NORMAL so that ends up in the stupid warning Unity logs when having a SS overlay w/ active VR
+            CustomScreen = new GameObject("Cam2_Viewport_THIS_IS_NORMAL").AddComponent<CamerasViewport>();
 
-			LoadCameras();
+            LoadCameras();
 
-			ScenesManager.settings.Load();
+            ScenesManager.Settings.Load(Cams);
 
-			XRSettings.gameViewRenderMode = GameViewRenderMode.None;
+            XRSettings.gameViewRenderMode = GameViewRenderMode.None;
 
-			new GameObject("Cam2_Positioner", typeof(CamPositioner));
-		}
+            _ = new GameObject("Cam2_Positioner", typeof(CamPositioner));
+        }
 
-		private static void LoadCameras(bool reload = false) {
-			if(!Directory.Exists(ConfigUtil.CamsDir))
-				Directory.CreateDirectory(ConfigUtil.CamsDir);
+        [CanBeNull]
+        public static Cam2 GetCameraByName(string name) => Cams.FirstOrDefault(x => !x.IsTemporary && x.Name == name);
 
-			var loadedNames = new List<string>();
+        public static void CompleteReload()
+        {
+            CustomScreen.GetComponent<CamerasViewport>().CompleteReload();
+        }
 
-			foreach(var cam in Directory.GetFiles(ConfigUtil.CamsDir, "*.json")) {
-				try {
-					var name = Path.GetFileNameWithoutExtension(cam);
+        private static void LoadCameras(bool reload = false)
+        {
+            var loadedNames = new List<string>();
 
-					InitCamera(name, true, reload);
+            foreach (var cam in Config.GetAllCameraFiles())
+            {
+                try
+                {
+                    var name = Path.GetFileNameWithoutExtension(cam);
 
-					if(reload)
-						loadedNames.Add(name);
-				} catch(Exception ex) {
-					Plugin.Log.Error($"Failed to load Camera {Path.GetFileName(cam)}");
-					Plugin.Log.Error(ex);
-				}
-			}
-			if(reload) foreach(var deletedCam in cams.Where(x => !loadedNames.Contains(x.Key))) {
-				GameObject.Destroy(deletedCam.Value);
-				cams.Remove(deletedCam.Key);
-			}
+                    InitCamera(name, true, reload);
 
-			if(cams.Count == 0) {
-				var cam = InitCamera("Main", false);
-			}
+                    if (reload)
+                    {
+                        loadedNames.Add(name);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.Error($"Failed to load Camera {Path.GetFileName(cam)}");
+                    Plugin.Log.Error(ex);
+                }
+            }
 
-			ApplyCameraValues(viewLayer: true);
-		}
+            if (reload)
+            {
+                foreach (var deletedCam in Cams.Where(x => !x.IsTemporary && !loadedNames.Contains(x.Name)).ToList())
+                {
+                    Object.Destroy(deletedCam);
+                    Cams.Remove(deletedCam);
+                }
+            }
 
-		public static void Reload() {
-			LoadCameras(true);
-			ScenesManager.settings.Load();
-		}
+            if (Cams.Count == 0)
+            {
+                InitCamera("Main", false);
+            }
 
-		/* 
-		 * Unfortunately the Canvas Images cannot have their "layer" / z-index set to arbitrary numbers,
-		 * so we need to sort the cams by their set layer number and set the sibling index accordingly
-		 */
-		public static void ApplyCameraValues(bool viewLayer = false, bool bitMask = false, bool worldCam = false, bool posRot = false) {
-			var collection = viewLayer ? cams.Values.OrderBy(x => x.isCurrentlySelectedInSettings ? int.MaxValue : x.settings.layer).AsEnumerable() : cams.Values;
+            ApplyCameraValues(true);
+        }
 
-			foreach(var cam in collection) {
-				if(viewLayer) cam.previewImage.transform.SetAsLastSibling();
-				if(bitMask) cam.settings.ApplyLayerBitmask();
-				if(worldCam) cam.ShowWorldCamIfNecessary();
-				if(posRot) cam.settings.ApplyPositionAndRotation();
-			}
-		}
+        public static void Reload()
+        {
+            LoadCameras(true);
+            ScenesManager.Settings.Load(Cams);
+            MenuButtonManager.ScenesSwitchUI.Update();
+        }
 
-		public static Cam2 InitCamera(string name, bool loadConfig = true, bool reload = false) {
-			if(cams.TryGetValue(name, out var cam)) {
-				if(reload) {
-					cam.settings.Reload();
-					return cam;
-				}
+        /*
+         * Unfortunately the Canvas Images cannot have their "layer" / z-index set to arbitrary numbers,
+         * so we need to sort the cams by their set layer number and set the sibling index accordingly
+         */
+        public static void ApplyCameraValues(bool viewLayer = false, bool bitMask = false, bool worldCam = false, bool posRot = false)
+        {
+            var collection = viewLayer
+                ? Cams.OrderBy(x => x.IsCurrentlySelectedInSettings
+                    ? int.MaxValue
+                    : x.Settings.Layer
+                ).AsEnumerable()
+                : Cams;
 
-				throw new Exception("Already exists??");
-			}
+            foreach (var cam in collection)
+            {
+                if (viewLayer)
+                {
+                    cam.PreviewImage.transform.SetAsLastSibling();
+                }
 
-			cam = new GameObject($"Cam2_{name}").AddComponent<Cam2>();
+                if (bitMask)
+                {
+                    cam.Settings.ApplyLayerBitmask();
+                }
 
-			try {
-				cam.Init(name, customScreen.AddNewView(), loadConfig);
-			} catch {
-				GameObject.DestroyImmediate(cam);
-				throw;
-			}
+                if (worldCam)
+                {
+                    cam.ShowWorldCamIfNecessary();
+                }
 
-			cams[name] = cam;
+                if (posRot)
+                {
+                    cam.Settings.ApplyPositionAndRotation();
+                }
+            }
+        }
 
-			//Newly added cameras should always be the last child and thus on top
-			//ApplyCameraValues(viewLayer: true);
+        private static Cam2 InitCamera(string name, bool loadConfig = true, bool reload = false)
+        {
+            var cam = GetCameraByName(name);
+            if (cam != null)
+            {
+                if (!reload)
+                {
+                    throw new Exception("unable to create new cam, it already exists");
+                }
 
-			return cam;
-		}
+                cam.Settings.Reload();
+                return cam;
+            }
 
-		public static Cam2 AddNewCamera(string namePrefix = "Unnamed Camera") {
-			var nameToUse = namePrefix;
-			var i = 2;
+            cam = new GameObject($"Cam2_{name}").AddComponent<Cam2>();
 
-			while(cams.ContainsKey(nameToUse))
-				nameToUse = $"{namePrefix}{i++}";
+            try
+            {
+                cam.Init(name, CustomScreen.AddNewView(), loadConfig);
+            }
+            catch
+            {
+                Object.DestroyImmediate(cam);
+                throw;
+            }
 
-			return InitCamera(nameToUse, false);
-		}
+            Cams.Add(cam);
 
-		public static void DeleteCamera(Cam2 cam) {
-			if(!cams.Values.Contains(cam))
-				return;
+            //Newly added cameras should always be the last child and thus on top
+            //ApplyCameraValues(viewLayer: true);
 
-			if(cams[cam.name] != cam)
-				return;
+            return cam;
+        }
 
-			cams.Remove(cam.name);
+        private static string GetUniqueName(string name)
+        {
+            var nameToUse = name;
+            var i = 2;
 
-			var cfgPath = ConfigUtil.GetCameraPath(cam.name);
+            while (GetCameraByName(nameToUse) != null)
+            {
+                nameToUse = $"{name} {i++}";
+            }
+            return nameToUse;
+        }
 
-			GameObject.DestroyImmediate(cam);
+        public static Cam2 DuplicateCamera(Cam2 camera)
+        {
+            var newName = GetUniqueName(camera.Name + " Duplicate");
+            Config.Duplicate(camera.Name, newName);
+            
+            return InitCamera(newName, true, true);
+        }
+        
+        public static Cam2 AddNewCamera(string namePrefix = "Unnamed Camera")
+        {
+            return InitCamera(GetUniqueName(namePrefix), false);
+        }
 
-			if(File.Exists(cfgPath))
-				File.Delete(cfgPath);
+        public static Cam2 AddTemporaryCamera()
+        {
+            var cam = new GameObject("Cam2_Temporary").AddComponent<Cam2>();
+            cam.IsTemporary = true;
 
-			foreach(var x in ScenesManager.settings.scenes.Values)
-				if(x.Contains(cam.name))
-					x.RemoveAll(x => x == cam.name);
+            try
+            {
+                cam.Init("", CustomScreen.AddNewView());
+            }
+            catch
+            {
+                Object.DestroyImmediate(cam);
+                throw;
+            }
 
-			foreach(var x in ScenesManager.settings.customScenes.Values)
-				if(x.Contains(cam.name))
-					x.RemoveAll(x => x == cam.name);
+            Cams.Add(cam);
 
-			ScenesManager.settings.Save();
-		}
+            return cam;
+        }
 
-		public static bool RenameCamera(Cam2 cam, string newName) {
-			if(cams.ContainsKey(newName))
-				return false;
+        public static void DeleteCamera(Cam2 cam)
+        {
+            if (!Cams.Contains(cam))
+            {
+                return;
+            }
 
-			if(!cams.ContainsValue(cam))
-				return false;
+            Cams.Remove(cam);
 
-			newName = string.Concat(newName.Split(Path.GetInvalidFileNameChars())).Trim();
+            var isTemporary = cam.IsTemporary;
+            var cfgPath = Config.GetCameraPath(cam.Name);
 
-			if(newName.Length == 0)
-				return false;
+            Object.DestroyImmediate(cam);
 
-			var oldName = cam.name;
+            if (isTemporary)
+            {
+                return;
+            }
 
-			if(newName == oldName)
-				return true;
+            if (File.Exists(cfgPath))
+            {
+                File.Delete(cfgPath);
+            }
 
-			cams[newName] = cam;
-			cams.Remove(oldName);
+            foreach (var x in ScenesManager.Settings.Scenes.Values.Where(x => x.Contains(cam.Name)))
+            {
+                x.RemoveAll(z => z == cam.Name);
+            }
 
-			foreach(var scene in ScenesManager.settings.scenes.Values) {
-				if(!scene.Contains(oldName))
-					continue;
+            foreach (var x in ScenesManager.Settings.CustomScenes.Values.Where(x => x.Contains(cam.Name)))
+            {
+                x.RemoveAll(z => z == cam.Name);
+            }
 
-				scene.Add(newName);
-				scene.Remove(oldName);
-			}
-
-			cam.settings.Save();
-			File.Move(cam.configPath, ConfigUtil.GetCameraPath(newName));
-			cam.Init(newName, rename: true);
-			ScenesManager.settings.Save();
-
-			return true;
-		}
-	}
+            ScenesManager.Settings.Save();
+        }
+    }
 }

@@ -1,52 +1,198 @@
-﻿using Camera2.Configuration;
-using Camera2.Utils;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Camera2.Behaviours;
+using Camera2.Enums;
+using Camera2.Handler;
+using Camera2.Middlewares;
+using Camera2.MovementScript;
+using JetBrains.Annotations;
+using UnityEngine;
+using CameraType = Camera2.Enums.CameraType;
+using Random = System.Random;
 
-namespace Camera2.Managers {
+namespace Camera2.Managers
+{
+    internal static class MovementScriptManager
+    {
+        internal const float EditorCamFov = 90f;
 
-#if DEBUG
-	public
-#endif
-	static class MovementScriptManager {
-		public static Dictionary<string, MovementScript> movementScripts { get; private set; } = new Dictionary<string, MovementScript>();
+        private static ConfigHandler _config => ConfigHandler.Instance;
+        internal static List<Script> MovementScripts { get; } = new List<Script>();
+        internal static Cam2 EditorCam { get; private set; }
+        private static readonly Random RandomSource = new Random();
 
-		public static void LoadMovementScripts(bool reload = false) {
-			if(!Directory.Exists(ConfigUtil.MovementScriptsDir)) {
-				Directory.CreateDirectory(ConfigUtil.MovementScriptsDir);
-			} else {
-				var loadedNames = new List<string>();
+        public static Script AddScript()
+        {
+            var script = Script.Create(GetUniqueName("New Script"));
+            MovementScripts.Add(script);
 
-				foreach(var cam in Directory.GetFiles(ConfigUtil.MovementScriptsDir, "*.json")) {
-					try {
-						var name = Path.GetFileNameWithoutExtension(cam);
+            return script;
+        }
 
-						var script = MovementScript.Load(name);
+        public static Script DuplicateScript(Script script)
+        {
+            var copy = script.Duplicate(GetUniqueName(script.Name + " Duplicate"));
+            MovementScripts.Add(copy);
 
-						if(script.frames.Count() < 2)
-							throw new Exception("Movement scripts must contain at least two keyframes");
+            return copy;
+        }
 
-#if DEBUG
-						Plugin.Log.Info($"Loaded Movement script {name}");
-						Plugin.Log.Info($"Sync to song: {script.syncToSong}");
-						Plugin.Log.Info($"Duration: {script.scriptDuration} ({script.frames.Count()} frames)");
-#endif
+        public static void DeleteScript(Script script)
+        {
+            MovementScripts.Remove(script);
+            script.Delete();
+            ReplaceInCameras(script.Name, null);
+        }
 
-						movementScripts[name] = script;
+        public static bool RenameScript(Script script, string newName)
+        {
+            newName = string.Concat(newName.Split(Path.GetInvalidFileNameChars())).Trim();
+            if (newName.Length == 0 || newName == script.Name)
+            {
+                return false;
+            }
 
-						if(reload && script != null)
-							loadedNames.Add(name);
-					} catch(Exception ex) {
-						Plugin.Log.Error($"Failed to load Movement script {Path.GetFileName(cam)}");
-						Plugin.Log.Error(ex);
-					}
-				}
-				if(reload) foreach(var deletedScript in movementScripts.Where(x => !loadedNames.Contains(x.Key))) {
-						movementScripts.Remove(deletedScript.Key);
-					}
-			}
-		}
-	}
+            var isTaken = MovementScripts.Any(x => IsSameName(x.Name, newName)) || File.Exists(_config.GetMovementScriptPath(newName));
+            if (isTaken && !IsSameName(script.Name, newName))
+            {
+                return false;
+            }
+
+            var oldName = script.Name;
+            script.Rename(newName);
+            ReplaceInCameras(oldName, newName);
+
+            return true;
+        }
+
+        [CanBeNull]
+        public static Script GetRandomFromPossibles(string[] names)
+        {
+            var possibles = MovementScripts.Where(x => x.IsPlayable && names.Contains(x.Name)).ToList();
+            return possibles.Count == 0
+                ? null
+                : possibles[RandomSource.Next(possibles.Count)];
+        }
+
+        public static void LoadMovementScripts(bool reload = false)
+        {
+            if (reload)
+            {
+                MovementScripts.Clear();
+            }
+
+            foreach (var file in _config.GetAllMovementScriptFiles())
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                var script = Script.Load(name);
+
+                if (!script.IsPlayable)
+                {
+                    Plugin.Log.Warn($"Movement script {name} has less than two keyframes and will not be played");
+                }
+
+                Plugin.Log.Info($"Loaded Movement script {name}");
+                Plugin.Log.Info($"Sync to song: {script.SyncToSong}");
+                Plugin.Log.Info($"Duration: {script.ScriptDuration} ({script.Frames.Count} frames)");
+
+                MovementScripts.Add(script);
+            }
+        }
+
+        public static void StopScript(Cam2 cam)
+        {
+            foreach (var middleware in cam.Middlewares.OfType<MovementScriptProcessorMiddleware>())
+            {
+                middleware.StopScript();
+            }
+        }
+
+        public static void SetScriptPaused(Cam2 cam, bool isPaused)
+        {
+            foreach (var middleware in cam.Middlewares.OfType<MovementScriptProcessorMiddleware>())
+            {
+                middleware.SetPaused(isPaused);
+            }
+        }
+
+        public static Cam2 CreateEditorCam()
+        {
+            if (EditorCam != null)
+            {
+                return EditorCam;
+            }
+
+            var cam = CamManager.AddTemporaryCamera();
+
+            cam.Settings.TargetPosition = new Vector3(1.93f, 2.32f, -2.45f);
+            cam.Settings.TargetRotation = new Vector3(16.48f, -24.22f, 0.81f);
+            cam.Settings.Type = CameraType.Positionable;
+            cam.Settings.WorldCamVisibility = WorldCamVisibility.Visible;
+            cam.Settings.FOV = EditorCamFov;
+            cam.Settings.MovementScript.ScriptList = [];
+            cam.Settings.MovementScript.FromOrigin = true;
+            cam.Settings.MovementScript.EnableInMenu = true;
+            cam.Settings.SetViewRect(2f / 3, 0, 1f / 3, 1f / 3);
+
+            cam.Settings.ApplyPositionAndRotation();
+            cam.Settings.ApplyLayerBitmask();
+            cam.UpdateRenderTextureAndView();
+            cam.gameObject.SetActive(true);
+
+            EditorCam = cam;
+            CamManager.ApplyCameraValues(viewLayer: true, worldCam: true);
+
+            return cam;
+        }
+
+        public static void DestroyEditorCam()
+        {
+            if (EditorCam == null)
+            {
+                return;
+            }
+
+            CamManager.DeleteCamera(EditorCam);
+            EditorCam = null;
+        }
+
+        private static string GetUniqueName(string name)
+        {
+            var nameToUse = name;
+            var i = 2;
+
+            while (MovementScripts.Any(x => IsSameName(x.Name, nameToUse)) || File.Exists(_config.GetMovementScriptPath(nameToUse)))
+            {
+                nameToUse = $"{name} {i++}";
+            }
+
+            return nameToUse;
+        }
+
+        private static bool IsSameName(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+        private static void ReplaceInCameras(string name, [CanBeNull] string newName)
+        {
+            foreach (var cam in CamManager.Cams)
+            {
+                var scripts = cam.Settings.MovementScript.ScriptList;
+                if (!scripts.Contains(name))
+                {
+                    continue;
+                }
+
+                cam.Settings.MovementScript.ScriptList = newName == null
+                    ? scripts.Where(x => x != name).ToArray()
+                    : scripts.Select(x => x == name ? newName : x).ToArray();
+                cam.Settings.Save();
+
+                if (newName == null)
+                {
+                    StopScript(cam);
+                }
+            }
+        }
+    }
 }

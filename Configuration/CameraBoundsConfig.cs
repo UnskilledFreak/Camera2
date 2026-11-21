@@ -1,56 +1,93 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Camera2.Extensions;
 using Newtonsoft.Json;
+using UnityEngine;
 
-namespace Camera2.Configuration {
-	[JsonObject(MemberSerialization.OptIn)]
-	class CameraBoundsConfig {
-		static readonly IFormatProvider h = CultureInfo.InvariantCulture.NumberFormat;
+namespace Camera2.Configuration
+{
+    [JsonObject(MemberSerialization.OptIn)]
+    internal class CameraBoundsConfig
+    {
+        private static readonly IFormatProvider Formater = CultureInfo.InvariantCulture.NumberFormat;
+        public static Vector2 PositionBoundary = new Vector2(-500, 500);
+        public static Vector2 RotationBoundary = new Vector2(-180, 180);
 
-		static void ParseInto(ref float min, ref float max, string val) {
-			min = float.NegativeInfinity;
-			max = float.PositiveInfinity;
+        public Bounds PositionBounds = new Bounds(Vector3.zero, new Vector3(1000, 1000, 1000));
+        public Bounds RotationBounds = new Bounds(Vector3.zero, new Vector3(360, 360, 360));
 
-			if(val == null || val.Length == 0)
-				return;
+        private void SetBounds(ref Bounds bounds, string value, bool limitRot, bool valueIsY = false, bool valueIsZ = false)
+        {
+            Parse(value, limitRot ? RotationBoundary : PositionBoundary, out var min, out var max);
+            
+            bounds.min = new Vector3(
+                valueIsY || valueIsZ ? bounds.min.x : min,
+                valueIsY ? min : bounds.min.y,
+                valueIsZ ? min : bounds.min.z
+            );
+            bounds.max = new Vector3(
+                valueIsY || valueIsZ ? bounds.max.x : max,
+                valueIsY ? max : bounds.max.y,
+                valueIsZ ? max : bounds.max.z
+            );
+        }
 
-			var spl = val.Split(':');
+        [JsonProperty("pos_x")]
+        public string PositionX
+        {
+            get => string.Format(Formater, "{0}:{1}", PositionBounds.min.x, PositionBounds.max.x);
+            set => SetBounds(ref PositionBounds, value, false);
+        }
 
-			if(!float.TryParse(spl[0], NumberStyles.Float, h, out min))
-				max = float.PositiveInfinity;
+        [JsonProperty("pos_y")]
+        public string PositionY
+        {
+            get => string.Format(Formater, "{0}:{1}", PositionBounds.min.y, PositionBounds.max.y);
+            set => SetBounds(ref PositionBounds, value, false, true);
+        }
 
-			if(spl.Length == 1 || !float.TryParse(spl[1], NumberStyles.Float, h, out max))
-				max = float.PositiveInfinity;
-		}
+        [JsonProperty("pos_z")]
+        public string PositionZ
+        {
+            get => string.Format(Formater, "{0}:{1}", PositionBounds.min.z, PositionBounds.max.z);
+            set => SetBounds(ref PositionBounds, value, false, valueIsZ: true);
+        }
 
-		[JsonProperty] public string pos_x { get => string.Format(h, "{0}:{1}", pos_x_min, pos_x_max); set => ParseInto(ref pos_x_min, ref pos_x_max, value); }
-		[JsonProperty] public string pos_y { get => string.Format(h, "{0}:{1}", pos_y_min, pos_y_max); set => ParseInto(ref pos_y_min, ref pos_y_max, value); }
-		[JsonProperty] public string pos_z { get => string.Format(h, "{0}:{1}", pos_z_min, pos_z_max); set => ParseInto(ref pos_z_min, ref pos_z_max, value); }
-		[JsonProperty] public string rot_x { get => string.Format(h, "{0}:{1}", rot_x_min, rot_x_max); set => ParseInto(ref rot_x_min, ref rot_x_max, value); }
-		[JsonProperty] public string rot_y { get => string.Format(h, "{0}:{1}", rot_y_min, rot_y_max); set => ParseInto(ref rot_y_min, ref rot_y_max, value); }
-		[JsonProperty] public string rot_z { get => string.Format(h, "{0}:{1}", rot_z_min, rot_z_max); set => ParseInto(ref rot_z_min, ref rot_z_max, value); }
+        [JsonProperty("rot_x")]
+        public string RotationX
+        {
+            get => string.Format(Formater, "{0}:{1}", RotationBounds.min.x, RotationBounds.max.x);
+            set => SetBounds(ref RotationBounds, value, true);
+        }
 
-		public float rot_x_min = float.NegativeInfinity;
-		public float rot_x_max = float.PositiveInfinity;
+        [JsonProperty("rot_y")]
+        public string RotationY
+        {
+            get => string.Format(Formater, "{0}:{1}", RotationBounds.min.y, RotationBounds.max.y);
+            set => SetBounds(ref RotationBounds, value, true, true);
+        }
 
-		public float rot_y_min = float.NegativeInfinity;
-		public float rot_y_max = float.PositiveInfinity;
+        [JsonProperty("rot_z")]
+        public string RotationZ
+        {
+            get => string.Format(Formater, "{0}:{1}", RotationBounds.min.z, RotationBounds.max.z);
+            set => SetBounds(ref RotationBounds, value, true, valueIsZ: true);
+        }
 
-		public float rot_z_min = float.NegativeInfinity;
-		public float rot_z_max = float.PositiveInfinity;
+        private void Parse(string val, Vector2 boundary, out float min, out float max)
+        {
+            min = boundary.x;
+            max = boundary.y;
 
+            if (string.IsNullOrEmpty(val))
+            {
+                return;
+            }
 
-		public float pos_x_min = float.NegativeInfinity;
-		public float pos_x_max = float.PositiveInfinity;
+            var spl = val.Split(':');
 
-		public float pos_y_min = float.NegativeInfinity;
-		public float pos_y_max = float.PositiveInfinity;
-
-		public float pos_z_min = float.NegativeInfinity;
-		public float pos_z_max = float.PositiveInfinity;
-	}
+            min = spl[0].SaveParseToFloat(boundary.x, Formater, boundary);
+            max = (spl.Length > 1 ? spl[1] : "Infinite").SaveParseToFloat(boundary.y, Formater, boundary);
+        }
+    }
 }

@@ -4,73 +4,107 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Camera2.Behaviours;
+using Camera2.Enums;
+using Camera2.Handler;
+using IPA.Utilities;
 using UnityEngine;
 
-namespace Camera2.Configuration {
-	public enum SceneTypes {
-		Menu,
-		MultiplayerMenu,
-		Playing,
-		Playing360,
-		PlayingModmap,
-		PlayingMulti,
-		SpectatingMulti,
-		Replay,
-		FPFC
-	}
+namespace Camera2.Configuration
+{
+    internal class ScenesSettings
+    {
+        [JsonIgnore]
+        private static ConfigHandler _config => ConfigHandler.Instance;
+        
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public Dictionary<SceneTypes, List<string>> Scenes = new();
 
-	class ScenesSettings {
-		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
-		public Dictionary<SceneTypes, List<string>> scenes = new Dictionary<SceneTypes, List<string>>();
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public Dictionary<string, List<string>> CustomScenes = new();
 
-		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
-		public Dictionary<string, List<string>> customScenes = new Dictionary<string, List<string>>();
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public Dictionary<KeyCode, string> CustomSceneBindings = new();
 
-		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
-		public Dictionary<KeyCode, string> customSceneBindings = new Dictionary<KeyCode, string>();
+        public bool AutoSwitchFromCustom = false;
+        
+        private bool _wasLoaded;
 
-		public bool autoswitchFromCustom = false;
-		private bool wasLoaded = false;
+        public void Load(List<Cam2> cams)
+        {
+            if (File.Exists(_config.ScenesConfigFile))
+            {
+                try
+                {
+                    JsonConvert.PopulateObject(File.ReadAllText(_config.ScenesConfigFile), this, JsonHelpers.LeanDeserializeSettings);
+                    DeleteInvalidCams(cams);
+                }
+                catch (Exception ex)
+                {
+                    if (!_wasLoaded)
+                    {
+                        Plugin.Log.Error("Failed to load Scenes config, it has been reset:");
+                        Plugin.Log.Error(ex);
 
-		public void Load() {
-			if(File.Exists(ConfigUtil.ScenesCfg)) {
-				try {
-					JsonConvert.PopulateObject(File.ReadAllText(ConfigUtil.ScenesCfg), this, JsonHelpers.leanDeserializeSettings);
-				} catch(Exception ex) {
-					if(!wasLoaded) {
-						Plugin.Log.Error($"Failed to load Scenes config, it has been reset:");
-						Plugin.Log.Error(ex);
+                        if (File.Exists($"{_config.ScenesConfigFile}.corrupted"))
+                        {
+                            File.Delete($"{_config.ScenesConfigFile}.corrupted");
+                        }
 
-						if(File.Exists($"{ConfigUtil.ScenesCfg}.corrupted"))
-							File.Delete($"{ConfigUtil.ScenesCfg}.corrupted");
+                        File.Move(_config.ScenesConfigFile, $"{_config.ScenesConfigFile}.corrupted");
+                    }
+                    else
+                    {
+                        System.Threading.Tasks.Task.Run(() => WinAPI.MessageBox(IntPtr.Zero, "It seems like the Formatting of your Scenes.json is invalid! It was not loaded.\n\nIf you cant figure out how to fix the formatting you can simply delete it which will recreate it on next load", Plugin.FullName, 0x30));
+                        return;
+                    }
+                }
+            }
 
-						File.Move(ConfigUtil.ScenesCfg, $"{ConfigUtil.ScenesCfg}.corrupted");
-					} else {
-						System.Threading.Tasks.Task.Run(() => WinAPI.MessageBox(IntPtr.Zero, "It seems like the Formatting of your Scenes.json is invalid! It was not loaded.\n\nIf you cant figure out how to fix the formatting you can simply delete it which will recreate it on next load", "Camera2", 0x30));
-						return;
-					}
-				}
-			}
+            // Populate missing Scenes if the Scenes cfg was outdated
+            foreach (SceneTypes type in Enum.GetValues(typeof(SceneTypes)))
+            {
+                if (!Scenes.ContainsKey(type))
+                {
+                    Scenes.Add(type, []);
+                }
+            }
 
-			// Populate missing Scenes if the Scenes cfg was outdated
-			foreach(SceneTypes foo in Enum.GetValues(typeof(SceneTypes)))
-				if(!scenes.ContainsKey(foo))
-					scenes.Add(foo, new List<string>());
+            _wasLoaded = true;
+            
+            Save();
 
-			wasLoaded = true;
-#if !DEV
-			Save();
-#endif
+            ScenesManager.LoadGameScene(forceReload: true);
+        }
 
-			// AAaaaa I hate this being here. This needs to go to some better place IMO
-			UI.SpaghettiUI.scenesSwitchUI.Update();
+        public void Save()
+        {
+            if (_wasLoaded)
+            {
+                File.WriteAllText(_config.ScenesConfigFile, JsonConvert.SerializeObject(this, Formatting.Indented));
+            }
+        }
 
-			ScenesManager.LoadGameScene(forceReload: true);
-		}
+        private void DeleteInvalidCams(List<Cam2> cams)
+        {
+            var nameList = cams.Select(x => x.Name).ToList();
 
-		public void Save() {
-			if(wasLoaded)
-				File.WriteAllText(ConfigUtil.ScenesCfg, JsonConvert.SerializeObject(this, Formatting.Indented));
-		}
-	}
+            var cleanedCustomScenes = new Dictionary<string, List<string>>();
+            var cleanedScenes = new Dictionary<SceneTypes, List<string>>();
+
+            foreach (var (name, camNames) in Scenes)
+            {
+                cleanedScenes.Add(name, camNames.Where(x => nameList.Contains(x)).ToList());
+            }
+            
+            foreach (var (name, camNames) in CustomScenes)
+            {
+                cleanedCustomScenes.Add(name, camNames.Where(x => nameList.Contains(x)).ToList());
+            }
+
+            Scenes = cleanedScenes;
+            CustomScenes = cleanedCustomScenes;
+        }
+    }
 }

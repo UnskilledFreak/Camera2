@@ -1,52 +1,88 @@
-﻿using Camera2.Utils;
-using HarmonyLib;
-using IPA.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Collections.Generic;
 using System.Reflection;
+using Camera2.Utils;
+using HarmonyLib;
 
-namespace Camera2.HarmonyPatches {
-	[HarmonyPatch]
-	static class HookLeveldata {
-		public static BeatmapLevel beatmapLevel;
-		public static GameplayModifiers gameplayModifiers;
-		public static bool is360Level = false;
-		public static bool isModdedMap = false;
-		public static bool isWallMap = false;
-
-		[HarmonyTargetMethods]
-		static IEnumerable<MethodBase> TargetMethods() {
-			foreach(var m in AccessTools.GetDeclaredMethods(typeof(StandardLevelScenesTransitionSetupDataSO)))
-				if(m.Name == nameof(StandardLevelScenesTransitionSetupDataSO.Init))
-					yield return m;
-
-			foreach(var m in AccessTools.GetDeclaredMethods(typeof(MissionLevelScenesTransitionSetupDataSO)))
-				if(m.Name == nameof(MissionLevelScenesTransitionSetupDataSO.Init))
-					yield return m;
-
-			yield return AccessTools.FirstMethod(
-				typeof(MultiplayerLevelScenesTransitionSetupDataSO),
-				x => x.Name == "Init"
-			);
-		}
-
-		[HarmonyPostfix]
-		static void Postfix(BeatmapKey beatmapKey, BeatmapLevel beatmapLevel, GameplayModifiers gameplayModifiers) {
-#if DEBUG
-			Plugin.Log.Info("Got level data!");
+namespace Camera2.HarmonyPatches
+{
+    [HarmonyPatch]
+    internal static class HookLeveldata
+    {
+#if PRE_1_37_1
+        public static IDifficultyBeatmap difficultyBeatmap;
+        public static GameplayModifiers gameplayModifiers;
+#else
+        public static BeatmapLevel BeatmapLevel;
+        public static GameplayModifiers GameplayModifiers;
 #endif
-			HookLeveldata.beatmapLevel = beatmapLevel;
-			HookLeveldata.gameplayModifiers = gameplayModifiers;
+        
+        public static bool Is360Level = false;
+        public static bool IsModdedMap = false;
+        public static bool IsWallMap = false;
 
-			isModdedMap = ModMapUtil.IsModdedMap(beatmapKey);
-			is360Level = beatmapKey.beatmapCharacteristic.containsRotationEvents;
-			isWallMap = ModMapUtil.IsProbablyWallmap(beatmapKey);
-		}
+#if PRE_1_37_1
+        [HarmonyPriority(int.MinValue)]
+        [HarmonyPatch(typeof(StandardLevelScenesTransitionSetupDataSO), nameof(StandardLevelScenesTransitionSetupDataSO.Init))]
+        [HarmonyPatch(typeof(MissionLevelScenesTransitionSetupDataSO), nameof(MissionLevelScenesTransitionSetupDataSO.Init))]
+        [HarmonyPatch(typeof(MultiplayerLevelScenesTransitionSetupDataSO), nameof(MultiplayerLevelScenesTransitionSetupDataSO.Init))]
+        private static void Postfix(IDifficultyBeatmap difficultyBeatmap, GameplayModifiers gameplayModifiers)
+        {
+            HookLeveldata.difficultyBeatmap = difficultyBeatmap;
+            HookLeveldata.gameplayModifiers = gameplayModifiers;
 
-		internal static void Reset() {
-			is360Level = isModdedMap = isWallMap = false;
-			beatmapLevel = null;
-		}
-	}
+            IsModdedMap = ModMapUtil.IsModdedMap(difficultyBeatmap);
+            Is360Level = difficultyBeatmap.parentDifficultyBeatmapSet.beatmapCharacteristic.containsRotationEvents;
+            IsWallMap = ModMapUtil.IsProbablyWallMap(difficultyBeatmap);
+        }
+#else
+        [HarmonyTargetMethods]
+        private static IEnumerable<MethodBase> TargetMethods() {
+            foreach(var m in AccessTools.GetDeclaredMethods(typeof(StandardLevelScenesTransitionSetupDataSO)))
+            {
+                if(m.Name == nameof(StandardLevelScenesTransitionSetupDataSO.Init))
+                {
+                    yield return m;
+                }
+            }
+
+            foreach(var m in AccessTools.GetDeclaredMethods(typeof(MissionLevelScenesTransitionSetupDataSO)))
+            {
+                if(m.Name == nameof(MissionLevelScenesTransitionSetupDataSO.Init))
+                {
+                    yield return m;
+                }
+            }
+
+            yield return AccessTools.FirstMethod(
+                typeof(MultiplayerLevelScenesTransitionSetupDataSO),
+                x => x.Name == "Init"
+            );
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(BeatmapKey beatmapKey, BeatmapLevel beatmapLevel, GameplayModifiers gameplayModifiers) {
+            HookLeveldata.BeatmapLevel = beatmapLevel;
+            HookLeveldata.GameplayModifiers = gameplayModifiers;
+#if PRE_1_40_8
+            IsModdedMap = ModMapUtil.IsModdedMap(beatmapLevel, beatmapKey);
+            Is360Level = beatmapKey.beatmapCharacteristic.containsRotationEvents;
+            IsWallMap = ModMapUtil.IsProbablyWallMap(beatmapLevel, beatmapKey);
+#else
+            IsModdedMap = ModMapUtil.IsModdedMap(beatmapKey);
+            Is360Level = beatmapKey.beatmapCharacteristic.containsRotationEvents;
+            IsWallMap = ModMapUtil.IsProbablyWallMap(beatmapKey);
+#endif
+        }
+#endif
+        internal static void Reset()
+        {
+            Is360Level = IsModdedMap = IsWallMap = false;
+#if PRE_1_37_1
+            difficultyBeatmap = null;
+#else
+            BeatmapLevel = null;
+#endif
+
+        }
+    }
 }

@@ -1,44 +1,51 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Camera2.Utils;
+﻿using System.Collections.Generic;
+using Camera2.Interfaces;
+using JetBrains.Annotations;
 using UnityEngine;
 
-namespace Camera2.SDK {
-	public static class ReplaySources {
-		internal static HashSet<ISource> sources = new HashSet<ISource>();
+namespace Camera2.SDK
+{
+    public static class ReplaySources
+    {
+        internal static readonly HashSet<ISource> Sources = [];
 
-		public interface ISource {
-			public string name { get; }
-			public bool isInReplay { get; }
-			public Vector3 localHeadPosition { get; }
-			public Quaternion localHeadRotation { get; }
-		}
+        public static void Register(ISource source) => Sources.Add(source);
 
-		public class GenericSource : ISource {
-			public string name { get; private set; }
-			public bool isInReplay { get; private set; }
-			public Vector3 localHeadPosition { get; private set; }
-			public Quaternion localHeadRotation { get; private set; }
+        public static void Unregister(ISource source) => Sources.Remove(source);
 
-			public GenericSource(string name) {
-				this.name = name;
-			}
+        // this needs to be here because BeatLeader adapted Kinsi55's spaghetti code
+        [UsedImplicitly]
+        public class GenericSource : ISource
+        {
+            public string Name { get; }
+            public bool IsInReplay { get; private set; }
+            public Vector3 LocalHeadPosition { get; private set; }
+            public Quaternion LocalHeadRotation { get; private set; }
 
-			public void Update(ref Vector3 localHeadPosition, ref Quaternion localHeadRotation) {
-				this.localHeadPosition = localHeadPosition;
-				this.localHeadRotation = localHeadRotation;
-			}
+            // other mods hook in here... ugly but does the c# compiler magic
+            [UsedImplicitly]
+            public Vector3 localHeadPosition { get => LocalHeadPosition; set => LocalHeadPosition = value; }
 
-			public void SetActive(bool isInReplay) {
-				this.isInReplay = isInReplay;
-			}
-		}
+            [UsedImplicitly]
+            public Quaternion localHeadRotation { get => LocalHeadRotation; set => LocalHeadRotation = value; }
 
-		public static void Register(ISource source) => sources.Add(source);
+            public GenericSource(string name)
+            {
+                Name = name;
+            }
 
-		public static void Unregister(ISource source) => sources.Remove(source);
-	}
+            [UsedImplicitly]
+            public void Update(Vector3 headPosition, Quaternion headRotation)
+            {
+                LocalHeadPosition = headPosition;
+                LocalHeadRotation = headRotation;
+            }
+
+            [UsedImplicitly]
+            public void SetActive(bool isInReplay)
+            {
+                IsInReplay = isInReplay;
+            }
+        }
+    }
 }

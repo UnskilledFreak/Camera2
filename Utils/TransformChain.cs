@@ -1,141 +1,144 @@
-﻿using System.Linq;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.Linq;
+using Camera2.Behaviours;
 using UnityEngine;
+using CameraType = Camera2.Enums.CameraType;
 
-namespace Camera2.Utils {
-	static class TransformerOrders {
-		public static int PlayerOrigin = -6900;
-		public static int ModmapParenting = -600;
-		public static int SmoothFollow = -500;
-		public static int PositionOffset = -400;
-		public static int Follow360 = -300;
-		public static int MovementScriptProcessor = 0;
-	}
+namespace Camera2.Utils
+{
+    internal class TransformChain
+    {
+        private Dictionary<TransformerTypeAndOrder, Transformer> _transformers = new Dictionary<TransformerTypeAndOrder, Transformer>();
 
-	class Transformer {
-		public Vector3 position = Vector3.zero;
-		public Quaternion rotation = Quaternion.identity;
-		public Vector3 rotationEuler { set => rotation = Quaternion.Euler(value); }
+        public Vector3 Position { get; private set; }
+        public Quaternion Rotation { get; private set; }
 
-		public Vector3 positionSum;
-		public Quaternion rotationSum;
+        private readonly Transform _targetBase;
+        private readonly Transform _target;
+        private readonly Cam2 _cam;
 
-		public int order = 0;
+        public TransformChain(Cam2 cam)
+        {
+            _cam = cam;
+            _targetBase = _cam.transform;
+            _target = _cam.Camera.transform;
+        }
 
-		public bool applyAsAbsolute = false;
-	}
+        public string DebugChain()
+        {
+            return "Transformer Chain: " + string.Join(", ", _transformers.OrderBy(x => x.Value.Order).Select(x => $"{x.Key} @ {x.Value.Order}"));
+        }
+        
+        public bool HasType(TransformerTypeAndOrder type) => _transformers.ContainsKey(type);
 
-	class TransformChain {
-		private List<Transformer> transformers = new List<Transformer>();
-		public Dictionary<string, Transformer> transformerMap = new Dictionary<string, Transformer>();
+        public Transformer AddOrGet(TransformerTypeAndOrder type, bool sortIn = true)
+        {
+            if (_transformers.TryGetValue(type, out var transformer))
+            {
+                return transformer;
+            }
 
+            transformer = new Transformer { Order = (int)type };
 
-		public void Resort(bool calculate = true) {
-			transformers.Sort((a, b) => a.order - b.order);
+            _transformers.Add(type, transformer);
 
-			if(calculate) Calculate();
-		}
+            if (sortIn)
+            {
+                Resort(false);
+            }
 
-		public Vector3 position { get; private set; }
-		public Quaternion rotation { get; private set; }
+            return transformer;
+        }
 
-		Transform tbase;
-		Transform target;
-		public TransformChain(Transform tbase, Transform target = null) {
-			this.tbase = tbase;
-			this.target = target;
-		}
+        public void Remove(TransformerTypeAndOrder type)
+        {
+            if (HasType(type))
+            {
+                _transformers.Remove(type);
+            }
+        }
 
-		public Transformer AddOrGet(string name, int order = 0, bool sortIn = true) {
-			if(transformerMap.TryGetValue(name, out var t))
-				return t;
+        public void Calculate(bool apply = true)
+        {
+            if (_transformers.Count == 0)
+            {
+                Position = Vector3.zero;
+                Rotation = Quaternion.identity;
+                return;
+            }
 
-			t = new Transformer();
+            var position = _targetBase.position;
+            var rotation = _targetBase.rotation;
 
-			t.order = order;
+            foreach (var transformer in _transformers.Values)
+            {
+                Apply(transformer, ref position, ref rotation);
+            }
 
-			transformers.Add(t);
-			transformerMap.Add(name, t);
+            Position = position;
+            Rotation = rotation;
 
-			if(sortIn)
-				Resort(false);
+            if (_target == null || !apply)
+            {
+                return;
+            }
 
-			return t;
-		}
+            _target.position = Position;
+            _target.rotation = Rotation;
+        }
 
-		//public void BacktrackTo(Transformer t, ref Vector3 pos, ref Quaternion rot) {
-		//	var index = transformers.IndexOf(t);
+        public void CalculateBefore(TransformerTypeAndOrder type, out Vector3 position, out Quaternion rotation)
+        {
+            position = _targetBase.position;
+            rotation = _targetBase.rotation;
 
-		//	Transformer x;
+            foreach (var transformer in _transformers.Values)
+            {
+                if (transformer.Order < (int)type)
+                {
+                    Apply(transformer, ref position, ref rotation);
+                }
+            }
+        }
 
-		//	for(int i = transformers.Count - 1; i > index; i--) {
-		//		x = transformers[i];
+        private void Apply(Transformer transformer, ref Vector3 position, ref Quaternion rotation)
+        {
+            if (transformer.Position != Vector3.zero)
+            {
+                position += transformer.ApplyAsAbsolute ? transformer.Position : rotation * transformer.Position;
+            }
 
-		//		if(x.position != Vector3.zero)
-		//			pos -= x.applyAsAbsolute ? x.position : Quaternion.Inverse(x.rotation) * x.position;
+            if (transformer.Rotation == Quaternion.identity)
+            {
+                return;
+            }
 
-		//		if(x.rotation != Quaternion.identity) {
-		//			if(!x.applyAsAbsolute) {
-		//				rot *= Quaternion.Inverse(x.rotation);
-		//			} else {
-		//				rot = Quaternion.Inverse(x.rotation) * rot;
-		//			}
-		//		}
-		//	}
+            if (transformer.ApplyAsAbsolute)
+            {
+                rotation = transformer.Rotation * rotation;
+            }
+            else
+            {
+                if ((TransformerTypeAndOrder)transformer.Order == TransformerTypeAndOrder.ModMapParenting && _cam.Settings.IsFollowerCam())
+                {
+                    // why am I to stupid to negate this?
+                }
+                else
+                {
+                    rotation *= transformer.Rotation;
+                }
+            }
+        }
 
-		//	Calculate(false);
+        private void Resort(bool calculate = true)
+        {
+            _transformers = _transformers.OrderBy(x => x.Value.Order)
+                .ToDictionary(x => x.Key, x => x.Value);
 
-		//	pos = pos - t.positionSum + t.position;
-
-		//	//rot = t.rotation * (t.rotationSum * );
-		//}
-
-#if DEBUG
-		public string debug = "";
-#endif
-
-		public void Calculate(bool apply = true) {
-			if(transformers.Count == 0) {
-				position = Vector3.zero;
-				rotation = Quaternion.identity;
-				return;
-			}
-
-			Transformer x;
-#if DEBUG
-			debug = "";
-#endif
-
-			position = tbase.position;
-			rotation = tbase.rotation;
-
-			for(var i = 0; i != transformers.Count; i++) {
-				x = transformers[i];
-
-				if(x.position != Vector3.zero)
-					position += x.applyAsAbsolute ? x.position : rotation * x.position;
-
-				if(x.rotation != Quaternion.identity) {
-					if(!x.applyAsAbsolute) {
-						rotation *= x.rotation;
-					} else {
-						rotation = x.rotation * rotation;
-					}
-				}
-
-				x.positionSum = position;
-				x.rotationSum = rotation;
-
-#if DEBUG
-				debug += $"{i} ({transformerMap.First(y => y.Value == x).Key}): {x.position} {x.rotation} => {position} {rotation}\n";
-#endif
-			}
-
-			if(target == null || !apply)
-				return;
-
-			target.position = position;
-			target.rotation = rotation;
-		}
-	}
+            if (calculate)
+            {
+                Calculate();
+            }
+        }
+    }
 }

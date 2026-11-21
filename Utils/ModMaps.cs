@@ -1,40 +1,60 @@
 ﻿using IPA.Loader;
 using System.Linq;
 
-namespace Camera2.Utils {
-	static class ModMapUtil {
-		static bool isModCapable =
-			PluginManager.EnabledPlugins.Any(x => x.Name == "MappingExtensions" || x.Name == "NoodleExtensions");
+namespace Camera2.Utils
+{
+    internal static class ModMapUtil
+    {
+        private static readonly bool IsModCapable = PluginManager.EnabledPlugins.Any(x => x.Name == "MappingExtensions" || x.Name == "NoodleExtensions");
+        private static readonly bool HasSongCore = PluginManager.EnabledPlugins.Any(x => x.Name == "SongCore"); // failsafe, Noodle / MapEx do require it themselves technically
 
-		static bool hasSongCore =
-			PluginManager.EnabledPlugins.Any(x => x.Name == "SongCore"); // failsafe, Noodle / MapEx do require it themselves technically
+#if PRE_1_37_1
+        public static bool IsProbablyWallMap(IDifficultyBeatmap map) => IsModCapable && IsModdedMap(map);
+        
+        public static bool IsModdedMap(IDifficultyBeatmap map) => HasSongCore && IsModCapable && IsModdedMapFunc(map);
+#elif PRE_1_40_8
+        public static bool IsProbablyWallMap(BeatmapLevel map, BeatmapKey beatmapKey) => IsModCapable && IsModdedMap(map, beatmapKey);
+        
+        public static bool IsModdedMap(BeatmapLevel map, BeatmapKey beatmapKey) => HasSongCore && IsModCapable && IsModdedMapFunc(map, beatmapKey);
+#else
+        public static bool IsProbablyWallMap(BeatmapKey beatmapKey) => IsModCapable && IsModdedMap(beatmapKey);
+        
+        public static bool IsModdedMap(BeatmapKey beatmapKey) => HasSongCore && IsModCapable && IsModdedMapFunc(beatmapKey);
+#endif
 
-		public static bool IsProbablyWallmap(BeatmapKey beatmapKey) {
-			if(!isModCapable)
-				return false;
 
-			// 05:03 Kyle 1413: what if a song has 50,000 fake walls and a single real wall
-			// if(map.beatmapData.obstaclesCount != 0 && map.beatmapData.obstaclesCount < 100)
-			// 	return false;
-
-			return IsModdedMap(beatmapKey);
-		}
-
-		public static bool IsModdedMap(BeatmapKey beatmapKey) {
-			if(!hasSongCore || !isModCapable)
-				return false;
-
-			return _IsModdedMap(beatmapKey);
-		}
-
-		// Seperate method so we dont throw if theres no Songcore
-		static bool _IsModdedMap(BeatmapKey beatmapKey) {
-			try {
-				return SongCore.Collections.GetCustomLevelSongDifficultyData(beatmapKey)?
-					.additionalDifficultyData._requirements.Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
-			} catch {
-				return false;
-			}
-		}
-	}
+        // Separate method so we dont throw if theres no SongCore
+#if PRE_1_37_1
+        private static bool IsModdedMapFunc(IDifficultyBeatmap map)
+#elif PRE_1_40_8 
+        private static bool IsModdedMapFunc(BeatmapLevel map, BeatmapKey beatmapKey)
+#else
+        private static bool IsModdedMapFunc(BeatmapKey beatmapKey)
+#endif
+        {
+            try
+            {
+#if PRE_1_37_1
+                return SongCore.Collections.RetrieveDifficultyData(map)
+                    ?.additionalDifficultyData
+                    ._requirements
+                    .Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
+#elif PRE_1_40_8
+                return map != null && SongCore.Collections.RetrieveDifficultyData(map, beatmapKey)
+                    ?.additionalDifficultyData
+                    ._requirements
+                    .Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
+#else
+                return SongCore.Collections.GetCustomLevelSongDifficultyData(beatmapKey)
+                    ?.additionalDifficultyData
+                    ._requirements
+                    .Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
+#endif
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
 }

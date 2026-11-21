@@ -1,96 +1,166 @@
 ﻿using Camera2.HarmonyPatches;
-using System.Linq;
+using System.Reflection;
+using HarmonyLib;
 using UnityEngine;
 using VRUIControls;
+using CameraType = Camera2.Enums.CameraType;
 
-namespace Camera2.Behaviours {
-	class CamPositioner : MonoBehaviour {
-		//private static VRPointer pointer;
-		private static VRController controller;
-		private static Cam2 grabbedCamera = null;
-		private static Transform camTransform;
+namespace Camera2.Behaviours
+{
+    internal class CamPositioner : MonoBehaviour
+    {
+        private static readonly FieldInfo VrPointerField = AccessTools.Field(typeof(VRInputModule), "_vrPointer");
 
-		private static Vector3 grabStartPos;
-		private static Quaternion grabStartRot;
+        private static VRController controller;
+        private static Cam2 grabbedCamera;
+        private static Vector3 grabStartPos;
+        private static Quaternion grabStartRot;
+        private static bool isGrabbingCam;
 
-		public void Awake() {
-			DontDestroyOnLoad(gameObject);
-		}
+        public void Awake()
+        {
+            DontDestroyOnLoad(gameObject);
+        }
 
-		public static void BeingDragCamera(Cam2 camera) {
-			if(grabbedCamera != null)
-				FinishCameraMove();
+        public static void BeingDragCamera(Cam2 camera, VRInputModule inputModule)
+        {
+            if (isGrabbingCam)
+            {
+                FinishCameraMove();
+            }
 
-			var controllers = Resources.FindObjectsOfTypeAll<VRLaserPointer>();
+            //camera.LogDebug("pos: " + camera.Transformer.Position);
+            //camera.LogDebug(camera.TransformChain.DebugChain());
+            
+            controller = GetPointingController(inputModule);
 
-			controller = (!HookFPFCToggle.isInFPFC ? 
-				controllers.LastOrDefault(x => x.isActiveAndEnabled) : 
-				controllers.LastOrDefault(x =>
-				{
-					var controllerTransform = x.transform;
-					return controllerTransform.eulerAngles + controllerTransform.position != Vector3.zero;
-				})
-			)?.GetComponentInParent<VRController>();
+            if (controller == null)
+            {
+                return;
+            }
 
-			if(controller == null)
-				return;
+#if DEBUG
+            camera.LogInfo($"grabbed by {controller.name} at {controller.transform.position}, fpfc: {HookFPFCToggle.isInFPFC}");
+#endif
+            
+            grabbedCamera = camera;
+            isGrabbingCam = true;
+            
+            grabbedCamera.BaseToWorldPose(out var worldPosition, out var worldRotation);
 
-			//TODO: I should probably move this to use a Transformer...
-			grabbedCamera = camera;
-			camTransform = camera.UCamera.transform;
+            grabStartPos = controller.transform.InverseTransformPoint(worldPosition);
+            grabStartRot = Quaternion.Inverse(controller.rotation) * worldRotation;
+            
+            grabbedCamera.WorldCam.SetPreviewPositionAndSize(false);
+        }
 
-			grabStartPos = controller.transform.InverseTransformPoint(camTransform.position);
-			grabStartRot = Quaternion.Inverse(controller.rotation) * camTransform.rotation;
+        private static VRController GetPointingController(VRInputModule inputModule)
+        {
+            var pointer = VrPointerField?.GetValue(inputModule) as VRPointer;
+            if (pointer == null)
+            {
+                return null;
+            }
 
-			grabbedCamera.worldCam.SetPreviewPositionAndSize(false);
-		}
+#if V1_29_1
+            return pointer.vrController;
+#else
+            return pointer.lastSelectedVrController;
+#endif
+        }
 
-		public void Update() {
-			if(grabbedCamera != null) {
-				if(controller != null && grabbedCamera.worldCam.isActiveAndEnabled) {
-					var p = controller.transform.TransformPoint(grabStartPos);
-					var r = (controller.rotation * grabStartRot).eulerAngles;
+        internal static void UpdateGrabbedPose(Cam2 camera)
+        {
+            if (isGrabbingCam && grabbedCamera == camera && controller != null)
+            {
+                ApplyGrabPose();
+            }
+        }
 
-					//grabbedCamera.transformchain.BacktrackTo(grabbedCamera.transformer, ref p, ref r);
+        private static void ApplyGrabPose()
+        {
+            grabbedCamera.WorldToBasePose(
+                controller.transform.TransformPoint(grabStartPos),
+                controller.rotation * grabStartRot,
+                out var position,
+                out var baseRotation
+            );
+            var rotation = baseRotation.eulerAngles;
 
-					grabbedCamera.transformer.position = p;
-					void snap(ref float a, float snap = 4f, float step = 45f) {
-						var l = a % step;
+            grabbedCamera.Transformer.Position = position;
+            // do not update rotation on follower type, will result in weird behavior otherwise
+            if (!grabbedCamera.Settings.IsFollowerCam())
+            {
+                grabbedCamera.Transformer.Rotation = Quaternion.Euler(
+                    Snap(rotation.x),
+                    Snap(rotation.y),
+                    Snap(rotation.z)
+                );
+            }
+        }
 
-						if(l <= snap)
-							a -= l;
-						else if(l >= step - snap)
-							a += step - l;
-					}
-					//grabbedCamera.transformer.rotation = r;
-					snap(ref r.x);
-					snap(ref r.y);
-					snap(ref r.z);
-					grabbedCamera.transformer.rotation = Quaternion.Euler(r.x, r.y, r.z);
+        public void Update()
+        {
+            if (!isGrabbingCam)
+            {
+                return;
+            }
 
-					grabbedCamera.transformchain.Calculate();
+            if (controller != null && grabbedCamera.WorldCam.isActiveAndEnabled)
+            {
+                ApplyGrabPose();
 
-					if(controller.triggerValue > 0.5f || (HookFPFCToggle.isInFPFC && Input.GetMouseButton(0)))
-						return;
-				}
+                grabbedCamera.TransformChain.Calculate();
 
-				FinishCameraMove();
-			}
-		}
+                if (controller.triggerValue > 0.5f || (HookFPFCToggle.isInFPFC && Input.GetMouseButton(0)))
+                {
+                    return;
+                }
+            }
 
-		private static void FinishCameraMove() {
-			if(grabbedCamera == null) return;
+            FinishCameraMove();
+        }
 
-			grabbedCamera.settings.targetPos = grabbedCamera.transformer.position;
-			grabbedCamera.settings.targetRot = grabbedCamera.transformer.rotation.eulerAngles;
+        private static float Snap(float angle, float snap = 4f, float step = 45f)
+        {
+            var left = angle % step;
 
-			grabbedCamera.settings.ApplyPositionAndRotation();
+            if (left <= snap)
+            {
+                angle -= left;
+            }
+            else if (left >= step - snap)
+            {
+                angle += step - left;
+            }
 
-			grabbedCamera.worldCam.SetPreviewPositionAndSize(true);
+            return angle;
+        }
 
-			grabbedCamera.settings.Save();
+        private static void FinishCameraMove()
+        {
+            if (!isGrabbingCam)
+            {
+                return;
+            }
+            
+            grabbedCamera.Settings.TargetPosition = grabbedCamera.Transformer.Position;
+            if (!grabbedCamera.Settings.IsFollowerCam())
+            {
+                grabbedCamera.Settings.TargetRotation = grabbedCamera.Transformer.Rotation.eulerAngles;
+            }
 
-			grabbedCamera = null;
-		}
-	}
+            grabbedCamera.Settings.ApplyPositionAndRotation();
+
+            grabbedCamera.WorldCam.SetPreviewPositionAndSize();
+
+            grabbedCamera.Settings.Save();
+            
+            // null check is important! otherwise grabbing a cam without opening cam settings once will result in endless grab loop
+            UI.SettingsFlowCoordinator.Instance?.ShowSettingsForCam(grabbedCamera, true);
+
+            grabbedCamera = null;
+            isGrabbingCam = false;
+        }
+    }
 }
