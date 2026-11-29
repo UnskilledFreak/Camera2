@@ -10,10 +10,10 @@ using HMUI;
 using IPA.Utilities.Async;
 using JetBrains.Annotations;
 
-namespace Camera2.UI
+namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraMovementSettings.bsml")]
-    [HotReload(RelativePathToLayout = "Views.CameraMovementSettings.bsml")]
+    [HotReload(RelativePathToLayout = "../Views.CameraMovementSettings.bsml")]
     public class CameraMovementSettingsViewController : BSMLAutomaticViewController
     {
         internal Cam2 CurrentCam { get; private set; }

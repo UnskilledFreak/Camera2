@@ -5,7 +5,7 @@ namespace Camera2.Utils
 {
     internal static class ModMapUtil
     {
-        private static readonly bool IsModCapable = PluginManager.EnabledPlugins.Any(x => x.Name == "MappingExtensions" || x.Name == "NoodleExtensions");
+        private static readonly bool IsModCapable = PluginManager.EnabledPlugins.Any(x => x.Name is "MappingExtensions" or "NoodleExtensions");
         private static readonly bool HasSongCore = PluginManager.EnabledPlugins.Any(x => x.Name == "SongCore"); // failsafe, Noodle / MapEx do require it themselves technically
 
 #if PRE_1_37_1
@@ -23,7 +23,7 @@ namespace Camera2.Utils
 #endif
 
 
-        // Separate method so we dont throw if theres no SongCore
+        // Separate method so we don't throw if there is no SongCore
 #if PRE_1_37_1
         private static bool IsModdedMapFunc(IDifficultyBeatmap map)
 #elif PRE_1_40_8 
@@ -48,7 +48,7 @@ namespace Camera2.Utils
                 return SongCore.Collections.GetCustomLevelSongDifficultyData(beatmapKey)
                     ?.additionalDifficultyData
                     ._requirements
-                    .Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
+                    .Any(x => x is "Mapping Extensions" or "Noodle Extensions") == true;
 #endif
             }
             catch

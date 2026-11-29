@@ -4,17 +4,18 @@ using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using BeatSaberMarkupLanguage.ViewControllers;
 using Camera2.Managers;
+using Camera2.UI.FlowCoordinator;
 using HMUI;
 using JetBrains.Annotations;
 using UnityEngine;
 
-namespace Camera2.UI;
+namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptList.bsml")]
-[HotReload(RelativePathToLayout = "Views.ScriptList.bsml")]
+[HotReload(RelativePathToLayout = "../Views.ScriptList.bsml")]
 internal class ScriptListViewController : BSMLAutomaticViewController
 {
-    private static ScriptFlowCoordinator Coordinator => ScriptFlowCoordinator.Instance;
+    private static MovementScriptEditorFlowCoordinator Coordinator => MovementScriptEditorFlowCoordinator.Instance;
 
     private readonly List<ScriptListCell> _cells = new List<ScriptListCell>();
     private bool _isRefreshing;
@@ -95,7 +96,7 @@ internal class ScriptListViewController : BSMLAutomaticViewController
     [UsedImplicitly]
     internal string TestTarget
     {
-        get => ScriptFlowCoordinator.TestTarget;
+        get => MovementScriptEditorFlowCoordinator.TestTarget;
         set
         {
             if (!_isRefreshing)

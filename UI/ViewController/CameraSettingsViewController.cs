@@ -15,14 +15,13 @@ using HarmonyLib;
 using HMUI;
 using JetBrains.Annotations;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 using CameraType = Camera2.Enums.CameraType;
 
-namespace Camera2.UI
+namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraSettings.bsml")]
-    [HotReload(RelativePathToLayout = "Views.CameraSettings.bsml")]
+    [HotReload(RelativePathToLayout = "../Views.CameraSettings.bsml")]
     internal class CameraSettingsViewController : BSMLAutomaticViewController
     {
         internal static Cam2 CurrentCam { get; private set; }
@@ -130,11 +129,11 @@ namespace Camera2.UI
 
                 NotifyPropertyChanged();
 #if PRE_1_40_8
-                SettingsFlowCoordinator.Instance.CameraListViewController.list.tableView.ReloadData();
+                FlowCoordinator.CameraSettingsFlowCoordinator.Instance.CameraListViewController.list.tableView.ReloadData();
 #else
-                SettingsFlowCoordinator.Instance.CameraListViewController.list.TableView.ReloadData();
+                FlowCoordinator.CameraSettingsFlowCoordinator.Instance.CameraListViewController.list.TableView.ReloadData();
 #endif
-                SettingsFlowCoordinator.Instance.UpdateTitle(CurrentCam);
+                FlowCoordinator.CameraSettingsFlowCoordinator.Instance.UpdateTitle(CurrentCam);
             }
         }
 
@@ -376,6 +375,13 @@ namespace Camera2.UI
         {
             get => CurrentCam.Settings.PostProcessing.ForceDepthTexture;
             set => CurrentCam.Settings.PostProcessing.ForceDepthTexture = value;
+        }
+
+        [UsedImplicitly]
+        internal bool IgnoreVivifyEffects
+        {
+            get => CurrentCam.Settings.IgnoreVivifyEffects;
+            set => CurrentCam.Settings.IgnoreVivifyEffects = value;
         }
 
         [UsedImplicitly]
@@ -910,7 +916,7 @@ namespace Camera2.UI
                 lastTabSelectedIndex = index;
             };
 
-            SettingsFlowCoordinator.Instance.ShowSettingsForCam(CamManager.Cams.OrderByDescending(x => x.Settings.Layer).First());
+            FlowCoordinator.CameraSettingsFlowCoordinator.Instance.ShowSettingsForCam(CamManager.Cams.OrderByDescending(x => x.Settings.Layer).First());
         }
 
         private void ToggleSettingVisibility()

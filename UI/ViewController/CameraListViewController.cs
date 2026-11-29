@@ -11,19 +11,15 @@ using JetBrains.Annotations;
 using UnityEngine;
 using CameraType = Camera2.Enums.CameraType;
 
-namespace Camera2.UI
+namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraList.bsml")]
-    [HotReload(RelativePathToLayout = "Views.CameraList.bsml")]
+    [HotReload(RelativePathToLayout = "../Views.CameraList.bsml")]
     internal class CameraListViewController : BSMLAutomaticViewController
     {
         private List<object> Cams => ListDataOrdered.ToList<object>();
 
         private readonly List<CamListCellWrapper> _listData = new List<CamListCellWrapper>();
-
-        // ReSharper disable once InconsistentNaming
-        [UsedImplicitly] 
-        private string _cam2Version => Plugin.FullInfo;
         
 #pragma warning disable CS0649 // Field is never assigned to, and will always have its default value
         
@@ -42,10 +38,10 @@ namespace Camera2.UI
         [UIAction("duplicateCam")]
         public void DuplicateCam()
         {
-            var duplicate = CamManager.DuplicateCamera(SettingsFlowCoordinator.Instance.LastSelected);
+            var duplicate = CamManager.DuplicateCamera(FlowCoordinator.CameraSettingsFlowCoordinator.Instance.LastSelected);
             _listData.Add(new CamListCellWrapper(duplicate));
             UpdateCamListUI();
-            SettingsFlowCoordinator.Instance.ShowSettingsForCam(duplicate);
+            FlowCoordinator.CameraSettingsFlowCoordinator.Instance.ShowSettingsForCam(duplicate);
         }
 
         private void UpdateCamListUI()
@@ -72,7 +68,7 @@ namespace Camera2.UI
 
         [UIAction("SelectCamera")]
         [UsedImplicitly]
-        private void SelectCamera(TableView tableView, CamListCellWrapper row) => SettingsFlowCoordinator.Instance.ShowSettingsForCam(row.Cam);
+        private void SelectCamera(TableView tableView, CamListCellWrapper row) => FlowCoordinator.CameraSettingsFlowCoordinator.Instance.ShowSettingsForCam(row.Cam);
 
         private static Cam2 GetNewCam(string name)
         {
@@ -95,7 +91,7 @@ namespace Camera2.UI
 
             _listData.Insert(0, new CamListCellWrapper(cam));
             UpdateCamListUI();
-            SettingsFlowCoordinator.Instance.ShowSettingsForCam(cam);
+            FlowCoordinator.CameraSettingsFlowCoordinator.Instance.ShowSettingsForCam(cam);
         }
 
         [UsedImplicitly]
@@ -201,14 +197,14 @@ namespace Camera2.UI
             _listData.Remove(_listData.Find(x => x.Cam == CameraSettingsViewController.CurrentCam));
             CamManager.DeleteCamera(CameraSettingsViewController.CurrentCam);
             UpdateCamListUI();
-            SettingsFlowCoordinator.Instance.ShowSettingsForCam(ListDataOrdered.First().Cam);
+            FlowCoordinator.CameraSettingsFlowCoordinator.Instance.ShowSettingsForCam(ListDataOrdered.First().Cam);
         }
 
         private static void ChangeLayer(int diff)
         {
             CameraSettingsViewController.CurrentCam.Settings.Layer += diff;
-            SettingsFlowCoordinator.Instance.CameraListViewController.UpdateCamListUI();
-            SettingsFlowCoordinator.Instance.ShowSettingsForCam(CameraSettingsViewController.CurrentCam, true);
+            FlowCoordinator.CameraSettingsFlowCoordinator.Instance.CameraListViewController.UpdateCamListUI();
+            FlowCoordinator.CameraSettingsFlowCoordinator.Instance.ShowSettingsForCam(CameraSettingsViewController.CurrentCam, true);
         }
 
         [UsedImplicitly]

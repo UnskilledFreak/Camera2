@@ -1,5 +1,6 @@
 ﻿using Camera2.Enums;
 using Camera2.Managers;
+using Camera2.UI.ViewController;
 using JetBrains.Annotations;
 
 namespace Camera2.UI

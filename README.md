@@ -14,6 +14,7 @@ A fork of [Camera2](https://github.com/kinsi55/CS_BeatSaber_Camera2) with the fo
 - [Backwards compatibility](#backwards-compatibility) - backwards compatibility list
 - [Scene Tester](#scene-tester) - test the config of all possible, build in scenes
 - [Movement Script Editor](#movement-script-editor) - manage your movement scripts in game!
+- [Known Issues](#known-issues) - Sadly, it's here
 - [Changelog](#changelog) - What was done?
 - [Credits](#credits) - It's a must! 
 
@@ -266,8 +267,26 @@ A script needs at least two steps to be playable. Everything is saved on its own
 
 To use a script, select a third person or follower camera in the normal settings and enable the script in the list on the right. You can enable more than one, the camera then picks a random one each time. The `Movement Scripts` tab of the camera has two more options: if the script starts from the origin or from the position of the camera, and if it also runs in the menu.
 
+## Known Issues
+Currently, only one issues is known and its completely out of Camera2.5's scope. **If you are using Proton under Linux** there is a bug in **1.44.1**, preventing SongCore to initialize or load maps correctly. I could recreate the issue by using the following mods:
+- SongCore
+- Heck
+- NoodleExtensions
+- Chroma
+- Vivify
+
+As far as I understand the issue: This combination somehow triggers an endless loop of Heck, deadlocking SongCore which then fails to load map data. Solo is essential broken at that point.
+
+Sadly there is nothing I can do about it :(
+
+Tested with Proton 10 and 11 as well es GE-Proton 10-34 and 11-12.
+
 ## Changelog
 The first number is the version of the original Camera2 it is based on, the second one is mine.
+- 0.6.119 + 0.9.0
+  - UI overhaul
+  - added `IgnoreVivifyEffects` option
+  - fixed broken Vivify implementation
 - 0.6.119 + 0.8.0
   - updated to Camera2 0.6.119
   - added MovementScript-Editor
@@ -314,6 +333,7 @@ The first number is the version of the original Camera2 it is based on, the seco
   - I honestly cant remember everything anymore, this took to long to do and yet it's still not finished 
 
 ## Credits
+- [UnskilledFreak](https://github.com/UnskilledFreak)
 - [Kinsi](https://github.com/Kinsi55)
 - [Eris](https://github.com/ErisApps)
 - [qqrz997](https://github.com/qqrz997)
@@ -322,3 +342,5 @@ The first number is the version of the original Camera2 it is based on, the seco
 - [nicoco007](https://github.com/nicoco007)
 - [Loloppe](https://github.com/Loloppe)
 - [Fefeland](https://github.com/FEFELAND)
+
+And to everyone who suggested features, found bugs and made the mod what it is today! Thanks!

@@ -3,14 +3,15 @@ using BeatSaberMarkupLanguage.Components.Settings;
 using BeatSaberMarkupLanguage.ViewControllers;
 using Camera2.Enums;
 using Camera2.MovementScript;
+using Camera2.UI.FlowCoordinator;
 using JetBrains.Annotations;
 using TMPro;
 using UnityEngine;
 
-namespace Camera2.UI;
+namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptStepSettings.bsml")]
-[HotReload(RelativePathToLayout = "Views.ScriptStepSettings.bsml")]
+[HotReload(RelativePathToLayout = "../Views.ScriptStepSettings.bsml")]
 internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
 {
     private static readonly string[] StepProperties =
@@ -23,7 +24,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
 
     private const float CompactSliderWidth = 40f;
 
-    private static ScriptFlowCoordinator Coordinator => ScriptFlowCoordinator.Instance;
+    private static MovementScriptEditorFlowCoordinator Coordinator => MovementScriptEditorFlowCoordinator.Instance;
 
     [CanBeNull]
     private static ScriptFrame Step => Coordinator?.CurrentStep;

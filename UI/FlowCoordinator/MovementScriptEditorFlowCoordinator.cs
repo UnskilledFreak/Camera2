@@ -1,30 +1,32 @@
 using System;
 using System.Linq;
+using BeatSaberMarkupLanguage;
 using Camera2.Behaviours;
 using Camera2.Extensions;
 using Camera2.Managers;
 using Camera2.MovementScript;
+using Camera2.UI.ViewController;
 using HMUI;
 using JetBrains.Annotations;
 using UnityEngine;
 using Zenject;
 using CameraType = Camera2.Enums.CameraType;
 
-namespace Camera2.UI;
+namespace Camera2.UI.FlowCoordinator;
 
-internal class ScriptFlowCoordinator : FlowCoordinator
+internal class MovementScriptEditorFlowCoordinator : HMUI.FlowCoordinator
 {
     private const float DefaultStepDuration = 2f;
 
-    internal static ScriptFlowCoordinator Instance { get; private set; }
+    internal static MovementScriptEditorFlowCoordinator Instance { get; private set; }
 
-    private MainFlowCoordinator _mainFlowCoordinator;
     private ScriptListViewController _scriptListViewController;
     private ScriptStepSettingsViewController _stepSettingsViewController;
     private ScriptStepListViewController _stepListViewController;
     private ScriptPreviewViewController _previewViewController;
     private ScriptPathVisualizer _pathVisualizer;
     private bool _isDirty;
+    private InitialFlowCoordinator _initialFlowCoordinator;
 
     internal Script CurrentScript { get; private set; }
     internal int CurrentStepIndex { get; private set; } = -1;
@@ -44,20 +46,20 @@ internal class ScriptFlowCoordinator : FlowCoordinator
     [Inject]
     [UsedImplicitly]
     public void Construct(
-        MainFlowCoordinator mainFlowCoordinator,
         ScriptListViewController scriptListViewController,
         ScriptStepSettingsViewController stepSettingsViewController,
         ScriptStepListViewController stepListViewController,
-        ScriptPreviewViewController previewViewController
+        ScriptPreviewViewController previewViewController,
+        InitialFlowCoordinator initialFlowCoordinator
     )
     {
         Instance = this;
 
-        _mainFlowCoordinator = mainFlowCoordinator;
         _scriptListViewController = scriptListViewController;
         _stepSettingsViewController = stepSettingsViewController;
         _stepListViewController = stepListViewController;
         _previewViewController = previewViewController;
+        _initialFlowCoordinator = initialFlowCoordinator;
     }
 
     internal void SelectScript(Script script)
@@ -506,7 +508,7 @@ internal class ScriptFlowCoordinator : FlowCoordinator
 #else
     protected
 #endif
-        override void BackButtonWasPressed(ViewController topViewController)
+        override void BackButtonWasPressed(HMUI.ViewController topViewController)
     {
         StopPlayback();
         SaveIfDirty();
@@ -514,6 +516,6 @@ internal class ScriptFlowCoordinator : FlowCoordinator
         MovementScriptManager.DestroyEditorCam();
         _pathVisualizer = null;
         ScenesManager.LoadGameScene(forceReload: true);
-        _mainFlowCoordinator.DismissFlowCoordinator(this);
+        _initialFlowCoordinator.DismissFlowCoordinator(this);
     }
 }

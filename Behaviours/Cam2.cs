@@ -12,6 +12,7 @@ using Camera2.Behaviours.Spout;
 using Camera2.Enums;
 using Camera2.Handler;
 using Camera2.Managers;
+using Camera2.UI.ViewController;
 using JetBrains.Annotations;
 using UnityEngine;
 using CameraType = Camera2.Enums.CameraType;
@@ -52,7 +53,7 @@ namespace Camera2.Behaviours
 
         internal string ConfigPath => _config.GetCameraPath(Name);
 
-        internal bool IsCurrentlySelectedInSettings => UI.SettingsFlowCoordinator.Instance != null && UI.SettingsFlowCoordinator.Instance.CameraListViewController.isActiveAndEnabled && CameraSettingsViewController.CurrentCam == this;
+        internal bool IsCurrentlySelectedInSettings => UI.FlowCoordinator.CameraSettingsFlowCoordinator.Instance != null && UI.FlowCoordinator.CameraSettingsFlowCoordinator.Instance.CameraListViewController.isActiveAndEnabled && CameraSettingsViewController.CurrentCam == this;
 
         // Naluluna also uses reflection onto Kinsi's spaghetti... great...
         [UsedImplicitly]
@@ -274,6 +275,7 @@ namespace Camera2.Behaviours
                 MakeMiddleware<Follow360Middleware>(),
                 MakeMiddleware<FollowerMiddleware>(),
                 MakeMiddleware<MovementScriptProcessorMiddleware>(),
+                MakeMiddleware<VivifyMiddleware>(),
                 MakeMiddleware<VmcAvatarMiddleware>()
             ];
             camClone.AddComponent<CamPostProcessor>().Init(this);

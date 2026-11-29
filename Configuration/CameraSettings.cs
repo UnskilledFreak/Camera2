@@ -217,6 +217,9 @@ namespace Camera2.Configuration
             set => _targetRot = value;
         }
 
+        [JsonProperty("ignoreVivifyEffects")]
+        public bool IgnoreVivifyEffects { get; set; }
+
         [JsonProperty("visibleObjects")]
         private GameObjects _visibleObjects;
 

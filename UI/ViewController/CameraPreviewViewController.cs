@@ -4,10 +4,10 @@ using BeatSaberMarkupLanguage.ViewControllers;
 using JetBrains.Annotations;
 using UnityEngine.UI;
 
-namespace Camera2.UI
+namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraPreview.bsml")]
-    [HotReload(RelativePathToLayout = "Views.CameraPreview.bsml")]
+    [HotReload(RelativePathToLayout = "../Views.CameraPreview.bsml")]
     internal class CameraPreviewViewController : BSMLAutomaticViewController
     {
         private UnityEngine.RenderTexture _renderTexture;

@@ -1,6 +1,8 @@
 #if PRE_1_40_8
 using Camera2.HarmonyPatches;
 #endif
+using System;
+using System.Net.Http;
 using Camera2.Managers;
 using Camera2.Utils;
 using HarmonyLib;
@@ -8,12 +10,14 @@ using IPA;
 using IPA.Config;
 using IPA.Config.Stores;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Camera2.Behaviours.Spout;
 using Camera2.Configuration;
 using Camera2.Handler;
 using Camera2.HarmonyPatches;
 using Camera2.Installers;
+using Camera2.UI.ViewController;
 using JetBrains.Annotations;
 using SiraUtil.Zenject;
 using UnityEngine;
@@ -30,6 +34,10 @@ namespace Camera2
         // or my modded version, check if this property exists, if so, it's the modded one :3
         [UsedImplicitly]
         public const bool ImModded = true;
+
+        [UsedImplicitly]
+        public static Version ModdedVersion = new(0, 9, 0);
+
         internal static IPALogger Log { get; private set; }
         internal static Material ShaderMatLuminanceKey;
         internal static Material ShaderMatOutline;
@@ -38,9 +46,8 @@ namespace Camera2
 #endif
         internal static Shader ShaderVolumetricBlit;
         internal const string Name = "Camera 2.5";
-        private const string ModdedVersion = "0.8.0";
-        internal const string FullName = Name + " Mod " + ModdedVersion;
-        internal static readonly string FullInfo = $"Version {Assembly.GetExecutingAssembly().GetName().Version.ToString(3)}\nby Kinsi55\nmodified by UnskilledFreak\nVersion {ModdedVersion}";
+        internal static readonly string FullName = Name + " Mod " + ModdedVersion.ToString(3);
+        private static readonly HttpClient HttpClient = new();
 
         private static Harmony Harmony { get; set; }
 
@@ -51,7 +58,7 @@ namespace Camera2
             Log = logger;
             PluginConfig.Instance = config.Generated<PluginConfig>();
             Log.Info($"{Name} mod {ModdedVersion} loading...");
-            
+
             ConfigHandler.Instance = new ConfigHandler();
 
             injector.Install<AppInstaller>(Location.App, ConfigHandler.Instance);
@@ -60,6 +67,8 @@ namespace Camera2
             LoadShaders();
             SpoutLoader.LoadPlugin();
             Log.Info($"{Name} mod {ModdedVersion} loaded");
+
+            _ = LoadChangeLogAsync();
         }
 
 #if PRE_1_40_8
@@ -101,6 +110,7 @@ namespace Camera2
                 {
                     Log.Info($"Loading asset {assetName}");
                 }
+
                 ShaderMatLuminanceKey = new Material(bundle.LoadAsset<Shader>("luminancekey.shader"));
                 ShaderMatOutline = new Material(bundle.LoadAsset<Shader>("texouline.shader"));
                 ShaderVolumetricBlit = bundle.LoadAsset<Shader>("volumetricblit.shader");
@@ -141,6 +151,50 @@ namespace Camera2
         public void OnApplicationQuit()
         {
             Harmony.UnpatchSelf();
+        }
+
+        private static async Task LoadChangeLogAsync()
+        {
+            const string readmePullUrl = "https://raw.githubusercontent.com/UnskilledFreak/Camera2/refs/heads/master/README.md";
+            const string changelogKeyword = "## Changelog";
+            const string creditsKeyword = "## Credits";
+            
+            try
+            {
+                var response = await HttpClient.GetStringAsync(readmePullUrl);
+                if (response.Length < 1)
+                {
+                    SetChangelogSideNode("Error loading changelog");
+                    CreditsViewController.SideInfo = "Error loading credits";
+                    return;
+                }
+
+                var changelog = GetSubText(response, changelogKeyword);
+                var credits = GetSubText(response, creditsKeyword);
+                var r = new Regex(@"\[(.*)\]\((.*)\)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
+                
+                CreditsViewController.SideInfo = r.Replace(credits, "$1 - $2");
+                SetChangelogSideNode(changelog);
+            }
+            catch (Exception)
+            {
+                // fall back in any case, even when no internet is available
+                SetChangelogSideNode("Error loading changelog");
+                CreditsViewController.SideInfo = "Error loading credits";
+            }
+        }
+
+        private static string GetSubText(string input, string search)
+        {
+            var pos = input.IndexOf(search, StringComparison.OrdinalIgnoreCase);
+            return pos < 0 
+                ? input 
+                : input.Substring(pos + search.Length);
+        }
+
+        private static void SetChangelogSideNode(string message)
+        {
+            ChangelogViewController.SideInfo = $"Version {Assembly.GetExecutingAssembly().GetName().Version.ToString(3)} by Kinsi55\nVersion {ModdedVersion} by UnskilledFreak\n\n" + message;
         }
     }
 }

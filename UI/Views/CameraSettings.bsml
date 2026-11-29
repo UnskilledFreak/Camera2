@@ -184,6 +184,7 @@
                           hover-hint="Forces a Depthtexture to be rendered for this Camera, even if your Graphic settings dont need it (Only Smoke needs it). Used by Transparency to better decide what should be transparent"
                 />
                 <slider-setting text="Transparency Threshold *" min="0" max="79.5" increment="0.5" value="PostprocessingTransparencyThreshold" bind-value="true" apply-on-change="true" show-buttons="true"/>
+                <checkbox text="Ignore Vivify Effects" value="IgnoreVivifyEffects" bind-value="true" apply-on-change="true" hover-hint="The camera will ignore Vivify effects, or at least it tries to. Some bundles are just a pain..."/>
             </modifier-container>
             <text text="* Higher = More Transparent, 0 = Off" color="#CCC" font-size="3" align="Center"/>
         </vertical>

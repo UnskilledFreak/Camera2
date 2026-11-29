@@ -4,10 +4,10 @@ using Camera2.Enums;
 using Camera2.Managers;
 using JetBrains.Annotations;
 
-namespace Camera2.UI
+namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.SceneView.bsml")]
-    [HotReload(RelativePathToLayout = "Views.SceneView.bsml")]
+    [HotReload(RelativePathToLayout = "../Views.SceneView.bsml")]
     public class SceneViewController : BSMLAutomaticViewController
     {
         [UsedImplicitly]

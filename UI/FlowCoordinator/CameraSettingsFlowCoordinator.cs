@@ -1,22 +1,25 @@
 ﻿using System;
 using System.Linq;
+using BeatSaberMarkupLanguage;
 using Camera2.Behaviours;
 using Camera2.Managers;
+using Camera2.UI.ViewController;
 using HMUI;
 using JetBrains.Annotations;
 using Zenject;
 
-namespace Camera2.UI
+namespace Camera2.UI.FlowCoordinator
 {
-    internal class SettingsFlowCoordinator : FlowCoordinator
+    internal class CameraSettingsFlowCoordinator : HMUI.FlowCoordinator
     {
-        internal static SettingsFlowCoordinator Instance { get; private set; }
+        internal static CameraSettingsFlowCoordinator Instance { get; private set; }
 
         private MainFlowCoordinator _mainFlowCoordinator;
         private CameraSettingsViewController _cameraSettingsViewController;
         public CameraListViewController CameraListViewController { get; private set; }
         private CameraMovementSettingsViewController _cameraMovementSettingsViewController;
         private CameraPreviewViewController _cameraPreviewViewController;
+        private InitialFlowCoordinator _initialFlowCoordinator;
 
         internal Cam2 LastSelected { get; private set; }
         private bool _isActive;
@@ -28,7 +31,8 @@ namespace Camera2.UI
             CameraSettingsViewController cameraSettingsViewController,
             CameraListViewController cameraListViewController,
             CameraMovementSettingsViewController cameraMovementSettingsViewController,
-            CameraPreviewViewController cameraPreviewViewController
+            CameraPreviewViewController cameraPreviewViewController,
+            InitialFlowCoordinator initialFlowCoordinator
         )
         {
             Instance = this;
@@ -38,11 +42,12 @@ namespace Camera2.UI
             _cameraMovementSettingsViewController = cameraMovementSettingsViewController;
             _cameraPreviewViewController = cameraPreviewViewController;
             CameraListViewController = cameraListViewController;
+            _initialFlowCoordinator = initialFlowCoordinator;
         }
 
         public void UpdateTitle(Cam2 cam)
         {
-            SetTitle($"{Plugin.Name} | {cam.Name}");
+            SetTitle(cam.Name);
             LastSelected = cam;
         }
 
@@ -111,12 +116,12 @@ namespace Camera2.UI
 #else
         protected
 #endif
-            override void BackButtonWasPressed(ViewController topViewController)
+            override void BackButtonWasPressed(HMUI.ViewController topViewController)
         {
             _cameraSettingsViewController.SetCam(null);
             _cameraMovementSettingsViewController.SetCam(null);
             ScenesManager.LoadGameScene(forceReload: true);
-            _mainFlowCoordinator.DismissFlowCoordinator(this);
+            _initialFlowCoordinator.DismissFlowCoordinator(this);
             _isActive = false;
         }
     }

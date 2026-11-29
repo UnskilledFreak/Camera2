@@ -157,7 +157,7 @@ namespace Camera2.Behaviours
             grabbedCamera.Settings.Save();
             
             // null check is important! otherwise grabbing a cam without opening cam settings once will result in endless grab loop
-            UI.SettingsFlowCoordinator.Instance?.ShowSettingsForCam(grabbedCamera, true);
+            UI.FlowCoordinator.CameraSettingsFlowCoordinator.Instance?.ShowSettingsForCam(grabbedCamera, true);
 
             grabbedCamera = null;
             isGrabbingCam = false;

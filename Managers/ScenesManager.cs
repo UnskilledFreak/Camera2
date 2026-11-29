@@ -1,12 +1,15 @@
-﻿using Camera2.Configuration;
+﻿using System;
+using Camera2.Configuration;
 using Camera2.HarmonyPatches;
 using Camera2.SDK;
 using Camera2.Utils;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Camera2.Enums;
 using Camera2.UI;
+using Camera2.UI.ViewController;
 using UnityEngine;
 
 namespace Camera2.Managers
@@ -164,6 +167,13 @@ namespace Camera2.Managers
 
             SwitchToCamList(scene);
         }
+        
+        // more spaghetti fixes...
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SwitchToCamlist(List<string> cams, bool activateAllWhenEmpty = true)
+        {
+            CamManager.SyncLegacyCamDictionary();
+        }
 
         private static void SwitchToCamList(List<string> cams, bool activateAllWhenEmpty = true)
         {
@@ -187,12 +197,26 @@ namespace Camera2.Managers
                 var isContained = cams?.Contains(cam.Name);
                 
                 cam.ForceResetMiddleWares();
-                cam.gameObject.SetActive((activateAllWhenEmpty && isContained != false) || isContained == true || UI.CameraSettingsViewController.CurrentCam == cam || MovementScriptManager.EditorCam == cam);
+                cam.gameObject.SetActive((activateAllWhenEmpty && isContained != false) || isContained == true || CameraSettingsViewController.CurrentCam == cam || MovementScriptManager.EditorCam == cam);
             }
 
             GL.Clear(true, true, Color.black);
 
             GlobalFPSCap.ApplyFPSCap();
+
+            var realActiveCams = CamManager.Cams
+                .Where(x => x != null && !x.IsTemporary && x.gameObject.activeInHierarchy)
+                .Select(x => x.Name)
+                .ToList();
+            
+            try
+            {
+                SwitchToCamlist(realActiveCams, activateAllWhenEmpty);
+            }
+            catch (Exception)
+            {
+                // ignore, I don't care what vivify does...
+            }
         }
 
         private static SceneTypes FindSceneToUse(IEnumerable<SceneTypes> types)

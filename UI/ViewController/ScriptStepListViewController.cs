@@ -3,16 +3,17 @@ using System.Linq;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.Components;
 using BeatSaberMarkupLanguage.ViewControllers;
+using Camera2.UI.FlowCoordinator;
 using HMUI;
 using JetBrains.Annotations;
 
-namespace Camera2.UI;
+namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptStepList.bsml")]
-[HotReload(RelativePathToLayout = "Views.ScriptStepList.bsml")]
+[HotReload(RelativePathToLayout = "../Views.ScriptStepList.bsml")]
 internal class ScriptStepListViewController : BSMLAutomaticViewController
 {
-    private static ScriptFlowCoordinator Coordinator => ScriptFlowCoordinator.Instance;
+    private static MovementScriptEditorFlowCoordinator Coordinator => MovementScriptEditorFlowCoordinator.Instance;
 
     private readonly List<ScriptStepListCell> _cells = new List<ScriptStepListCell>();
 

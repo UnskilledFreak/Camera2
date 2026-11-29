@@ -29,6 +29,7 @@ namespace Camera2.SDK
         public static void SetCameraActive(string cameraName, bool active = false)
         {
             CamManager.GetCameraByName(cameraName)?.gameObject.SetActive(active);
+            CamManager.SyncLegacyCamDictionary();
         }
 
         /// <summary>

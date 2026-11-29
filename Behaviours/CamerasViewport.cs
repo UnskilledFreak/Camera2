@@ -3,6 +3,7 @@ using Camera2.Managers;
 using Camera2.Utils;
 using System.Linq;
 using Camera2.Enums;
+using Camera2.UI.ViewController;
 using UnityEngine;
 
 namespace Camera2.Behaviours
@@ -54,7 +55,7 @@ namespace Camera2.Behaviours
             {
                 var d = new Rect(camScreen.Rect.position, camScreen.Rect.rect.size);
 
-                if (d.Contains(point) && (!camScreen.Cam.Settings.IsScreenLocked || UI.CameraSettingsViewController.CurrentCam == camScreen.Cam))
+                if (d.Contains(point) && (!camScreen.Cam.Settings.IsScreenLocked || CameraSettingsViewController.CurrentCam == camScreen.Cam))
                 {
                     var relativeCursorPos = point - d.position;
 

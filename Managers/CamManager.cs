@@ -19,6 +19,11 @@ namespace Camera2.Managers
     {
         private static ConfigHandler Config => ConfigHandler.Instance;
 
+        // screw you for that! keeping spaghetti up to this point is just garbage code
+        // ReSharper disable once InconsistentNaming
+        [UsedImplicitly]
+        public static Dictionary<string, Cam2> cams { get; } = new();
+
         public static List<Cam2> Cams { get; } = [];
         internal static CamerasViewport CustomScreen { get; private set; }
         public static int BaseCullingMask { get; internal set; }
@@ -181,6 +186,7 @@ namespace Camera2.Managers
             {
                 nameToUse = $"{name} {i++}";
             }
+
             return nameToUse;
         }
 
@@ -188,10 +194,10 @@ namespace Camera2.Managers
         {
             var newName = GetUniqueName(camera.Name + " Duplicate");
             Config.Duplicate(camera.Name, newName);
-            
+
             return InitCamera(newName, true, true);
         }
-        
+
         public static Cam2 AddNewCamera(string namePrefix = "Unnamed Camera")
         {
             return InitCamera(GetUniqueName(namePrefix), false);
@@ -252,6 +258,16 @@ namespace Camera2.Managers
             }
 
             ScenesManager.Settings.Save();
+        }
+
+        // just here because of spaghetti...
+        public static void SyncLegacyCamDictionary()
+        {
+            cams.Clear();
+            foreach (var cam in Cams.Where(x => !x.Settings.IgnoreVivifyEffects))
+            {
+                cams[cam.Name] = cam;
+            }
         }
     }
 }

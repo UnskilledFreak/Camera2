@@ -1,0 +1,8 @@
+﻿<vertical vertical-fit="PreferredSize" pivot-y="1" spacing="-3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/monkeymanboy/BSML-Docs/gh-pages/BSMLSchema.xsd">
+    <horizontal bg="panel-top-gradient">
+        <text text="~_title" align="Center"/>
+    </horizontal>
+    <horizontal pref-width="100" pref-height="60">
+        <text-page text="~_sideInfo" font-size="2.5" font-color="#efefef"/>
+    </horizontal>
+</vertical>
