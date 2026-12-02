@@ -141,7 +141,7 @@ It uses the same target system as the [attached cameras](#attached-cameras) incl
 - Works with [movement scripts](#movement-script-editor). A step can be set to only move the camera, so it keeps looking at its target while flying around.
 
 ### Drunk Follower cameras
-This one was meant to be a joke but somehow ended up staying there. Basically the same as a [Follower](#follower-cameras) one but instead of just staring at its target, it... sways around and has a hard time to focus on what it should look it. Because its drunk.
+This one was meant to be a joke but somehow ended up staying there. Basically the same as a [Follower](#follower-cameras) one but instead of just staring at its target, it... sways around and has a hard time to focus on what it should look at. Because its drunk.
 
 ### FPFC camera
 Basically the same as a [First person](#first-person-cameras) camera but it follows the FPFC controller.
@@ -284,9 +284,16 @@ Tested with Proton 10 and 11 as well es GE-Proton 10-34 and 11-12.
 ## Changelog
 The first number is the version of the original Camera2 it is based on, the second one is mine.
 - 0.6.119 + 0.9.0
-  - UI overhaul
-  - added `IgnoreVivifyEffects` option
+  - UI overhaul - with main menu, sub menus and other things
+  - added `IgnoreVivifyEffects` option to each cam to ignore effects applied by Vivify
+  - added ModSettings
+  - added custom scenes manager
+  - added "in random" positions to movement scripts (RandomBoundary)
   - fixed broken Vivify implementation
+  - fixed renaming cameras will remove them silently from custom scenes
+  - fixed typos
+  - fixed HotReload paths in all BSML views
+  - cleaned some bad code
 - 0.6.119 + 0.8.0
   - updated to Camera2 0.6.119
   - added MovementScript-Editor
@@ -343,4 +350,4 @@ The first number is the version of the original Camera2 it is based on, the seco
 - [Loloppe](https://github.com/Loloppe)
 - [Fefeland](https://github.com/FEFELAND)
 
-And to everyone who suggested features, found bugs and made the mod what it is today! Thanks!
+And to everyone who suggested features, found bugs and made the mod what it is today! Many Thanks!
