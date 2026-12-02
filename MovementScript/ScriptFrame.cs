@@ -9,7 +9,8 @@ namespace Camera2.MovementScript
 {
     internal class ScriptFrame
     {
-        [JsonConverter(typeof(StringEnumConverter)), DefaultValue(MoveType.Linear)]
+        [JsonConverter(typeof(StringEnumConverter))]
+        [DefaultValue(MoveType.Linear)]
         public MoveType Transition = MoveType.Linear;
 
         [JsonConverter(typeof(Vector3Converter))]
@@ -20,7 +21,8 @@ namespace Camera2.MovementScript
 
         private Vector3 _rotationEuler = Vector3.zero;
 
-        [JsonConverter(typeof(Vector3Converter)), JsonProperty("rotation")]
+        [JsonConverter(typeof(Vector3Converter))]
+        [JsonProperty("rotation")]
         public Vector3 RotationEuler
         {
             get => _rotationEuler;
@@ -30,8 +32,7 @@ namespace Camera2.MovementScript
                 Rotation = Quaternion.Euler(value);
             }
         }
-
-
+        
         [DefaultValue(0f)]
         public float FOV;
 
@@ -52,6 +53,8 @@ namespace Camera2.MovementScript
         public bool OnFollowerSmoothRotation;
 
         public bool OnFollowerEnableFakeZoom;
+        
+        public ScriptRandomPosition RandomPosition { get; set; } = new ScriptRandomPosition();
 
         public ScriptFrame Clone() => (ScriptFrame)MemberwiseClone();
     }

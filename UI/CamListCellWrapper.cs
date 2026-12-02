@@ -48,7 +48,8 @@ namespace Camera2.UI
 
 #pragma warning disable CS0649
 
-        [UIComponent("bgContainer"), UsedImplicitly]
+        [UIComponent("bgContainer")]
+        [UsedImplicitly]
         private ImageView _bg;
 
 #pragma warning restore CS0649
@@ -58,7 +59,8 @@ namespace Camera2.UI
             Cam = cam;
         }
 
-        [UIAction("refresh-visuals"), UsedImplicitly]
+        [UIAction("refresh-visuals")]
+        [UsedImplicitly]
         public void Refresh(bool selected, bool highlighted)
         {
             var x = new UnityEngine.Color(0, 0, 0, 0.45f);

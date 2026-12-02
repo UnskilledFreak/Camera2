@@ -13,7 +13,7 @@ using JetBrains.Annotations;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraMovementSettings.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.CameraMovementSettings.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/CameraMovementSettings.bsml")]
     public class CameraMovementSettingsViewController : BSMLAutomaticViewController
     {
         internal Cam2 CurrentCam { get; private set; }
@@ -48,6 +48,7 @@ namespace Camera2.UI.ViewController
 
             CurrentCam.Settings.MovementScript.ScriptList = tmp.ToArray();
             UpdateList();
+            MovementScriptManager.StopScript(CurrentCam);
         }
 
         internal void UpdateList()

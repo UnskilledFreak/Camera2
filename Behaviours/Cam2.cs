@@ -87,7 +87,7 @@ namespace Camera2.Behaviours
                 return false;
             }
 
-            foreach (var scene in ScenesManager.Settings.Scenes.Values.Where(scene => scene.Contains(Name)))
+            foreach (var scene in ScenesManager.Settings.Scenes.Values.Concat(ScenesManager.Settings.CustomScenes.Values).Where(scene => scene.Contains(Name)))
             {
                 scene.Remove(Name);
                 scene.Add(newName);

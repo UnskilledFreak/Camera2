@@ -1,10 +1,6 @@
 ﻿<vertical child-control-height="false" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/monkeymanboy/BSML-Docs/gh-pages/BSMLSchema.xsd">
     <grid cell-size-x="30" cell-size-y="30" spacing-x="3" spacing-y="3" child-align="MiddleCenter" preferred-width="99" pad-top="35">
         <vertical bg="panel-top" pad="1" preferred-width="30" child-control-height="false">
-            <clickable-text on-click="InitialMenu6" text="Back" align="Center" hover-hint="Back"/>
-            <clickable-image on-click="InitialMenu6" src="Camera2.UI.Images.turn-back.png" pref-width="20" pref-height="20" preserve-aspect="true" hover-hint="Back"/>
-        </vertical>
-        <vertical bg="panel-top" pad="1" preferred-width="30" child-control-height="false">
             <clickable-text on-click="InitialMenu1" text="Settings" align="Center" hover-hint="Mod Settings"/>
             <clickable-image on-click="InitialMenu1" src="Camera2.UI.Images.cogwheel.png" pref-width="20" pref-height="20" preserve-aspect="true" hover-hint="Mod Settings"/>
         </vertical>
@@ -23,6 +19,10 @@
         <vertical bg="panel-top" pad="1" preferred-width="30" child-control-height="false">
             <clickable-text on-click="InitialMenu5" text="Tester" align="Center" hover-hint="Scene Tester"/>
             <clickable-image on-click="InitialMenu5" src="Camera2.UI.Images.chemistry.png" pref-width="20" pref-height="20" preserve-aspect="true" hover-hint="Scene Tester"/>
+        </vertical>
+        <vertical bg="panel-top" pad="1" preferred-width="30" child-control-height="false">
+            <clickable-text on-click="InitialMenu6" text="Back" align="Center" hover-hint="Back"/>
+            <clickable-image on-click="InitialMenu6" src="Camera2.UI.Images.turn-back.png" pref-width="20" pref-height="20" preserve-aspect="true" hover-hint="Back"/>
         </vertical>
     </grid>
 </vertical>

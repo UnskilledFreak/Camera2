@@ -28,13 +28,16 @@ internal class ScriptStepListCell
 
 #pragma warning disable CS0649
 
-    [UIComponent("bgContainer"), UsedImplicitly]
+    [UIComponent("bgContainer")]
+    [UsedImplicitly]
     private ImageView _bg;
 
-    [UIComponent("nameText"), UsedImplicitly]
+    [UIComponent("nameText")]
+    [UsedImplicitly]
     private TextMeshProUGUI _nameText;
 
-    [UIComponent("detailsText"), UsedImplicitly]
+    [UIComponent("detailsText")]
+    [UsedImplicitly]
     private TextMeshProUGUI _detailsText;
 
 #pragma warning restore CS0649
@@ -56,7 +59,8 @@ internal class ScriptStepListCell
         _detailsText.text = Details;
     }
 
-    [UIAction("refresh-visuals"), UsedImplicitly]
+    [UIAction("refresh-visuals")]
+    [UsedImplicitly]
     public void Refresh(bool selected, bool highlighted)
     {
         var x = new UnityEngine.Color(0, 0, 0, 0.45f);

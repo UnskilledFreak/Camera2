@@ -1,0 +1,13 @@
+﻿<vertical child-control-height="false" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/monkeymanboy/BSML-Docs/gh-pages/BSMLSchema.xsd">
+    <modifier-container child-expand-width="true" horizontal-fit="PreferredSize">
+        <checkbox text="Auto switch from custom scene" value="AutoSwitchFromCustomScene" apply-on-change="true" bind-value="true"
+                  hover-hint="Allows Camera2.5 to switch automatically back to a normal scene even if you are on a custom one"
+        />
+        <slider-setting text="Target Parent Delay Time" min="0.01" max="5" increment="0.01" value="TargetDelayTime" bind-value="true" apply-on-change="true" show-buttons="true"
+                        hover-hint="How often the mod will search for the target in seconds. 1 means once every second, 0.5 twice every second and so on"
+        />
+        <slider-setting text="Noodle Parent Delay Time" min="0.01" max="5" increment="0.01" value="NoodleDelayTime" bind-value="true" apply-on-change="true" show-buttons="true"
+                        hover-hint="How often the mod will search for the NoodleExtension player movement track in seconds. 1 means once every second, 0.5 twice every second and so on"
+        />
+    </modifier-container>
+</vertical>

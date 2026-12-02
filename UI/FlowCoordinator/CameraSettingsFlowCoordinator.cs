@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Linq;
-using BeatSaberMarkupLanguage;
 using Camera2.Behaviours;
 using Camera2.Managers;
 using Camera2.UI.ViewController;
@@ -14,7 +13,6 @@ namespace Camera2.UI.FlowCoordinator
     {
         internal static CameraSettingsFlowCoordinator Instance { get; private set; }
 
-        private MainFlowCoordinator _mainFlowCoordinator;
         private CameraSettingsViewController _cameraSettingsViewController;
         public CameraListViewController CameraListViewController { get; private set; }
         private CameraMovementSettingsViewController _cameraMovementSettingsViewController;
@@ -37,7 +35,6 @@ namespace Camera2.UI.FlowCoordinator
         {
             Instance = this;
 
-            _mainFlowCoordinator = mainFlowCoordinator;
             _cameraSettingsViewController = cameraSettingsViewController;
             _cameraMovementSettingsViewController = cameraMovementSettingsViewController;
             _cameraPreviewViewController = cameraPreviewViewController;

@@ -172,6 +172,9 @@ namespace Camera2
                 var changelog = GetSubText(response, changelogKeyword);
                 var credits = GetSubText(response, creditsKeyword);
                 var r = new Regex(@"\[(.*)\]\((.*)\)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
+                changelog = changelog.Replace(credits, "");
+                changelog = changelog.Substring(0, changelog.Length - creditsKeyword.Length).TrimEnd();
                 
                 CreditsViewController.SideInfo = r.Replace(credits, "$1 - $2");
                 SetChangelogSideNode(changelog);

@@ -7,7 +7,7 @@ using Zenject;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.InitialView.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.InitialView.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/InitialView.bsml")]
     internal class InitialViewController : BSMLAutomaticViewController
     {
         internal static InitialViewController Instance { get; private set; }
@@ -17,6 +17,8 @@ namespace Camera2.UI.ViewController
         private CameraSettingsFlowCoordinator _cameraSettingsFlowCoordinator;
         private SceneTesterFlowCoordinator _sceneTesterFlowCoordinator;
         private MovementScriptEditorFlowCoordinator _movementScriptEditorFlowCoordinator;
+        private ModSettingsFlowCoordinator _modSettingsFlowCoordinator;
+        private CustomSceneFlowCoordinator _customSceneFlowCoordinator;
 
         [Inject]
         public void Construct(
@@ -24,7 +26,9 @@ namespace Camera2.UI.ViewController
             InitialFlowCoordinator initialFlowCoordinator,
             CameraSettingsFlowCoordinator cameraSettingsFlowCoordinator,
             SceneTesterFlowCoordinator sceneTesterFlowCoordinator,
-            MovementScriptEditorFlowCoordinator movementScriptEditorFlowCoordinator
+            MovementScriptEditorFlowCoordinator movementScriptEditorFlowCoordinator,
+            ModSettingsFlowCoordinator modSettingsFlowCoordinator,
+            CustomSceneFlowCoordinator customSceneFlowCoordinator
         )
         {
             Instance = this;
@@ -34,12 +38,14 @@ namespace Camera2.UI.ViewController
             _cameraSettingsFlowCoordinator = cameraSettingsFlowCoordinator;
             _sceneTesterFlowCoordinator = sceneTesterFlowCoordinator;
             _movementScriptEditorFlowCoordinator = movementScriptEditorFlowCoordinator;
+            _modSettingsFlowCoordinator = modSettingsFlowCoordinator;
+            _customSceneFlowCoordinator = customSceneFlowCoordinator;
         }
 
         [UsedImplicitly]
         public void InitialMenu1()
         {
-            _initialFlowCoordinator.PresentFlowCoordinator(_cameraSettingsFlowCoordinator);
+            _initialFlowCoordinator.PresentFlowCoordinator(_modSettingsFlowCoordinator);
         }
 
         [UsedImplicitly]
@@ -51,7 +57,7 @@ namespace Camera2.UI.ViewController
         [UsedImplicitly]
         public void InitialMenu3()
         {
-            _initialFlowCoordinator.PresentFlowCoordinator(_cameraSettingsFlowCoordinator);
+            _initialFlowCoordinator.PresentFlowCoordinator(_customSceneFlowCoordinator);
         }
 
         [UsedImplicitly]

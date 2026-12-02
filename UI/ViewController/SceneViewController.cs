@@ -7,7 +7,7 @@ using JetBrains.Annotations;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.SceneView.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.SceneView.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/SceneView.bsml")]
     public class SceneViewController : BSMLAutomaticViewController
     {
         [UsedImplicitly]

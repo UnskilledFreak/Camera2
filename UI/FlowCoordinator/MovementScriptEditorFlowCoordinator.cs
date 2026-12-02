@@ -397,7 +397,7 @@ internal class MovementScriptEditorFlowCoordinator : HMUI.FlowCoordinator
         var cardTitle = "";
         if (CurrentScript != null)
         {
-            cardTitle = $"{CurrentScript.Name}";
+            cardTitle = CurrentScript.Name;
         }
 
         if (CurrentStep != null)

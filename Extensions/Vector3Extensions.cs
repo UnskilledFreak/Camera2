@@ -23,5 +23,11 @@ namespace Camera2.Extensions
         );
 
         public static Vector3 Slerp(this Vector3 a, Vector3 b, float t) => Vector3.Slerp(a, b, t);
+        
+        public static Vector3 FromAbsoluteToMiddlePoint(this Vector3 a) => new Vector3(
+            (a.x / 2) - a.x,
+            (a.y / 2) - a.y,
+            (a.z / 2) - a.z
+        );
     }
 }

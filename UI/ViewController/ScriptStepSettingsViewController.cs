@@ -1,5 +1,5 @@
+using System;
 using BeatSaberMarkupLanguage.Attributes;
-using BeatSaberMarkupLanguage.Components.Settings;
 using BeatSaberMarkupLanguage.ViewControllers;
 using Camera2.Enums;
 using Camera2.MovementScript;
@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptStepSettings.bsml")]
-[HotReload(RelativePathToLayout = "../Views.ScriptStepSettings.bsml")]
+[HotReload(RelativePathToLayout = "../Views/ScriptStepSettings.bsml")]
 internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
 {
     private static readonly string[] StepProperties =
@@ -19,10 +19,10 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         nameof(PosX), nameof(PosY), nameof(PosZ),
         nameof(RotX), nameof(RotY), nameof(RotZ),
         nameof(Fov), nameof(Duration), nameof(HoldTime),
-        nameof(Eased), nameof(IgnoreRotation), nameof(SmoothRotation)
+        nameof(Eased), nameof(IgnoreRotation), nameof(SmoothRotation),
+        nameof(RandomEnabled), nameof(RandomRotation),
+        nameof(RandomBoundaryX), nameof(RandomBoundaryY), nameof(RandomBoundaryZ)
     ];
-
-    private const float CompactSliderWidth = 40f;
 
     private static MovementScriptEditorFlowCoordinator Coordinator => MovementScriptEditorFlowCoordinator.Instance;
 
@@ -32,14 +32,6 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
     private bool _isRefreshing;
 
 #pragma warning disable CS0649 // Field is never assigned to, and will always have its default value
-
-    [UsedImplicitly]
-    [UIComponent("stepSettings")]
-    public RectTransform stepSettings;
-
-    [UsedImplicitly]
-    [UIComponent("timingSettings")]
-    public RectTransform timingSettings;
 
     [UsedImplicitly]
     [UIComponent("emptyHint")]
@@ -95,7 +87,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         get => Step?.FOV ?? 0f;
         set
         {
-            if (CanApply())
+            if (CanApply() && Step != null)
             {
                 Step.FOV = value;
                 Coordinator.StepValueChanged(true);
@@ -109,7 +101,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         get => Step?.Duration ?? 0f;
         set
         {
-            if (CanApply())
+            if (CanApply() && Step != null)
             {
                 Step.Duration = value;
                 Coordinator.StepValueChanged(false);
@@ -123,7 +115,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         get => Step?.HoldTime ?? 0f;
         set
         {
-            if (CanApply())
+            if (CanApply() && Step != null)
             {
                 Step.HoldTime = value;
                 Coordinator.StepValueChanged(false);
@@ -134,10 +126,10 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
     [UsedImplicitly]
     internal bool Eased
     {
-        get => Step?.Transition == MoveType.Eased;
+        get => (Step?.Transition ?? MoveType.Linear) == MoveType.Eased;
         set
         {
-            if (CanApply())
+            if (CanApply() && Step != null)
             {
                 Step.Transition = value ? MoveType.Eased : MoveType.Linear;
                 Coordinator.StepValueChanged(false);
@@ -151,7 +143,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         get => Step?.OnFollowerIgnoreRotation ?? false;
         set
         {
-            if (CanApply())
+            if (CanApply() && Step != null)
             {
                 Step.OnFollowerIgnoreRotation = value;
                 Coordinator.StepValueChanged(true);
@@ -165,7 +157,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         get => Step?.OnFollowerSmoothRotation ?? false;
         set
         {
-            if (CanApply())
+            if (CanApply() && Step != null)
             {
                 Step.OnFollowerSmoothRotation = value;
                 Coordinator.StepValueChanged(false);
@@ -173,22 +165,65 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         }
     }
 
+    [UsedImplicitly]
+    internal bool RandomEnabled
+    {
+        get => Step?.RandomPosition.Enabled ?? false;
+        set
+        {
+            if (CanApply() && Step != null)
+            {
+                Step.RandomPosition.Enabled = value;
+                Coordinator.StepValueChanged(false);
+            }
+        }
+    }
+
+    [UsedImplicitly]
+    internal bool RandomRotation
+    {
+        get => Step?.RandomPosition.FollowRotation ?? false;
+        set
+        {
+            if (CanApply() && Step != null)
+            {
+                Step.RandomPosition.FollowRotation = value;
+                Coordinator.StepValueChanged(false);
+            }
+        }
+    }
+
+    [UsedImplicitly]
+    internal float RandomBoundaryX
+    {
+        get => Step?.RandomPosition.Boundary.x ?? 0f;
+        set => UpdateRandomBoundary(x: value);
+    }
+
+    [UsedImplicitly]
+    internal float RandomBoundaryY
+    {
+        get => Step?.RandomPosition.Boundary.y ?? 0f;
+        set => UpdateRandomBoundary(y: value);
+    }
+
+    [UsedImplicitly]
+    internal float RandomBoundaryZ
+    {
+        get => Step?.RandomPosition.Boundary.z ?? 0f;
+        set => UpdateRandomBoundary(z: value);
+    }
+
     [UIAction("#post-parse")]
     [UsedImplicitly]
     internal void Refresh()
     {
-        if (stepSettings == null)
+        if (emptyHint == null)
         {
             return;
         }
 
-        foreach (var slider in timingSettings.GetComponentsInChildren<SliderSetting>(true))
-        {
-            SetSliderWidth(slider.transform, CompactSliderWidth);
-        }
-
         var hasStep = Step != null;
-        stepSettings.gameObject.SetActive(hasStep);
         emptyHint.gameObject.SetActive(!hasStep);
         emptyHint.text = Coordinator.CurrentScript == null
             ? "Add a Movement Script on the left to get started"
@@ -208,24 +243,39 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         }
     }
 
+    [UIAction("FormatThreeDecimals")]
+    [UsedImplicitly]
+    public string FormatThreeDecimals(float value) => value.ToString("N3");
+
+    [UIAction("ResetPosX")]
+    [UsedImplicitly]
+    private void ResetPosX() => ResetValue(nameof(PosX), () => SetPosition(0, 0f));
+
+    [UIAction("ResetPosY")]
+    [UsedImplicitly]
+    private void ResetPosY() => ResetValue(nameof(PosY), () => SetPosition(1, 0f));
+
+    [UIAction("ResetPosZ")]
+    [UsedImplicitly]
+    private void ResetPosZ() => ResetValue(nameof(PosZ), () => SetPosition(2, 0f));
+
+    [UIAction("ResetRotX")]
+    [UsedImplicitly]
+    private void ResetRotX() => ResetValue(nameof(RotX), () => SetRotation(0, 0f));
+
+    [UIAction("ResetRotY")]
+    [UsedImplicitly]
+    private void ResetRotY() => ResetValue(nameof(RotY), () => SetRotation(1, 0f));
+
+    [UIAction("ResetRotZ")]
+    [UsedImplicitly]
+    private void ResetRotZ() => ResetValue(nameof(RotZ), () => SetRotation(2, 0f));
+
     private bool CanApply() => !_isRefreshing && Step != null;
-
-    private static void SetSliderWidth(Transform setting, float width)
-    {
-        if (setting.Find("BSMLSlider") is RectTransform slider)
-        {
-            slider.sizeDelta = new Vector2(width, slider.sizeDelta.y);
-        }
-
-        if (setting.Find("Title") is RectTransform title)
-        {
-            title.offsetMax = new Vector2(-width, title.offsetMax.y);
-        }
-    }
 
     private void SetPosition(int axis, float value)
     {
-        if (!CanApply())
+        if (!CanApply() || Step == null)
         {
             return;
         }
@@ -238,7 +288,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
 
     private void SetRotation(int axis, float value)
     {
-        if (!CanApply())
+        if (!CanApply() || Step == null)
         {
             return;
         }
@@ -247,5 +297,60 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         rotation[axis] = value;
         Step.RotationEuler = rotation;
         Coordinator.StepValueChanged(true);
+    }
+
+    private void UpdateRandomBoundary(float? x = null, float? y = null, float? z = null)
+    {
+        if (Step == null || !CanApply())
+        {
+            return;
+        }
+
+        _isRefreshing = true;
+
+        Step.RandomPosition.Boundary = new Vector3(
+            Mathf.Max(x ?? Step.RandomPosition.Boundary.x, .001f),
+            Mathf.Max(y ?? Step.RandomPosition.Boundary.y, .001f),
+            Mathf.Max(z ?? Step.RandomPosition.Boundary.z, .001f)
+        );
+
+        try
+        {
+            if (x != null)
+            {
+                NotifyPropertyChanged(nameof(RandomBoundaryX));
+            }
+
+            if (y != null)
+            {
+                NotifyPropertyChanged(nameof(RandomBoundaryY));
+            }
+
+            if (z != null)
+            {
+                NotifyPropertyChanged(nameof(RandomBoundaryZ));
+            }
+        }
+        finally
+        {
+            _isRefreshing = false;
+        }
+
+        Coordinator.StepValueChanged(false);
+    }
+
+    private void ResetValue(string property, Action action)
+    {
+        action();
+
+        _isRefreshing = true;
+        try
+        {
+            NotifyPropertyChanged(property);
+        }
+        finally
+        {
+            _isRefreshing = false;
+        }
     }
 }

@@ -7,7 +7,7 @@ using Zenject;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.SideInfo.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.SideInfo.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/SideInfo.bsml")]
     internal class ChangelogViewController : BSMLAutomaticViewController
     {
         internal static ChangelogViewController Instance { get; private set; }

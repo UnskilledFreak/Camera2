@@ -12,7 +12,7 @@ using UnityEngine;
 namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptList.bsml")]
-[HotReload(RelativePathToLayout = "../Views.ScriptList.bsml")]
+[HotReload(RelativePathToLayout = "../Views/ScriptList.bsml")]
 internal class ScriptListViewController : BSMLAutomaticViewController
 {
     private static MovementScriptEditorFlowCoordinator Coordinator => MovementScriptEditorFlowCoordinator.Instance;

@@ -13,7 +13,8 @@ namespace Camera2.UI
         
 #pragma warning disable CS0649
 
-        [UIComponent("customScenesList")] [UsedImplicitly]
+        [UIComponent("customScenesList")]
+        [UsedImplicitly]
         private CustomCellListTableData _list;
         
 #pragma warning restore CS0649

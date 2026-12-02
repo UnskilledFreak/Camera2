@@ -10,7 +10,7 @@ using JetBrains.Annotations;
 namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptStepList.bsml")]
-[HotReload(RelativePathToLayout = "../Views.ScriptStepList.bsml")]
+[HotReload(RelativePathToLayout = "../Views/ScriptStepList.bsml")]
 internal class ScriptStepListViewController : BSMLAutomaticViewController
 {
     private static MovementScriptEditorFlowCoordinator Coordinator => MovementScriptEditorFlowCoordinator.Instance;

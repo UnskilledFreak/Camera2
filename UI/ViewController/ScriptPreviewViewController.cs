@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Camera2.UI.ViewController;
 
 [ViewDefinition("Camera2.UI.Views.ScriptPreview.bsml")]
-[HotReload(RelativePathToLayout = "../Views.ScriptPreview.bsml")]
+[HotReload(RelativePathToLayout = "../Views/ScriptPreview.bsml")]
 internal class ScriptPreviewViewController : BSMLAutomaticViewController
 {
 #pragma warning disable CS0649 // Field is never assigned to, and will always have its default value

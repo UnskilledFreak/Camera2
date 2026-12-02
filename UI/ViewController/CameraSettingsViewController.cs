@@ -21,7 +21,7 @@ using CameraType = Camera2.Enums.CameraType;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraSettings.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.CameraSettings.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/CameraSettings.bsml")]
     internal class CameraSettingsViewController : BSMLAutomaticViewController
     {
         internal static Cam2 CurrentCam { get; private set; }

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Camera2.Extensions;
 using Camera2.MovementScript;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,11 +17,18 @@ internal class ScriptPathVisualizer : MonoBehaviour
     private const float ArrowHeadFull = 0.7f;
     private const float SelectedArrowScale = 1.6f;
 
-    private static readonly Color PathStartColor = new Color(0.2f, 1f, 0.3f, 0f);
-    private static readonly Color PathEndColor = new Color(1f, 0.3f, 0.2f, 0f);
-    private static readonly Color LoopColor = new Color(0.45f, 0.45f, 0.45f, 0f);
-    private static readonly Color ArrowColor = new Color(1f, 1f, 1f, 0f);
-    private static readonly Color SelectedArrowColor = new Color(1f, 0.9f, 0.1f, 0f);
+    private static readonly Color ColorPathStart = new Color(0.2f, 1f, 0.3f, 0f);
+
+    private static readonly Color ColorPathEnd = new Color(1f, 0.3f, 0.2f, 0f);
+
+    //private static readonly Color ColorLoop = new Color(0.45f, 0.45f, 0.45f, 0f);
+    private static readonly Color ColorArrow = new Color(1f, 1f, 1f, 0f);
+    private static readonly Color ColorArrowSelected = new Color(1f, 0.9f, 0.1f, 0f);
+    private static readonly Color ColorRandomCubeNormal = new Color(0.1f, 0.25f, 0.4f, 0f);
+    private static readonly Color ColorRandomCubeSelected = new Color(0.4f, 0.2f, 0.4f, 0f);
+    private static readonly Color ColorRandomCubeWireFrame = new Color(.1f, .4f, .4f, 0f);
+
+    private static readonly Vector3 MinCubeSize = new Vector3(0.04f, 0.04f, 0.04f);
 
     private static readonly AnimationCurve ArrowWidth = new AnimationCurve(
         new Keyframe(0f, ArrowShaftWidth),
@@ -27,13 +36,31 @@ internal class ScriptPathVisualizer : MonoBehaviour
         new Keyframe(ArrowHeadFull, ArrowHeadWidth),
         new Keyframe(1f, 0f)
     );
+    
+    // a wireframe cube... what the heck am I doing with my life?
+    private static readonly Vector3[] CubeCorners =                                                                                                                                                                                       
+    [                                                                                                                                                                                                                                     
+        new Vector3(1, 1, 1), new Vector3(-1, 1, 1), new Vector3(-1, 1, -1), new Vector3(1, 1, -1),                                                                                                                                       
+        new Vector3(1, 1, 1), new Vector3(1, -1, 1), new Vector3(-1, -1, 1), new Vector3(-1, 1, 1),                                                                                                                                       
+        new Vector3(-1, -1, 1), new Vector3(-1, -1, -1), new Vector3(-1, 1, -1), new Vector3(-1, -1, -1),                                                                                                                                 
+        new Vector3(1, -1, -1), new Vector3(1, 1, -1), new Vector3(1, -1, -1), new Vector3(1, -1, 1)                                                                                                                                      
+    ];   
 
-    private static Material material;
+    private static Material _material;
+    private static Material _materialCube;
+    private static Material _materialCubeSelected;
 
+    // ignore stuff in editor cam
+    private readonly List<Renderer> _lines = new List<Renderer>();
+    
+    // real renderers
     private readonly List<LineRenderer> _arrows = new List<LineRenderer>();
-    private readonly List<LineRenderer> _lines = new List<LineRenderer>();
+    private readonly List<LineRenderer> _cubeRaster = new List<LineRenderer>();
+    private readonly List<MeshRenderer> _cubes = new List<MeshRenderer>();
+
     private LineRenderer _path;
-    private LineRenderer _loopSegment;
+
+    //private LineRenderer _loopSegment;
     private Camera _hiddenFrom;
 
     internal static ScriptPathVisualizer Create(Cam2 editorCam)
@@ -49,8 +76,13 @@ internal class ScriptPathVisualizer : MonoBehaviour
     {
         var count = script?.Frames.Count ?? 0;
 
+        _material ??= CreateMaterial(ColorArrow);
+        _materialCube ??= CreateMaterial(ColorRandomCubeNormal, BlendMode.One, CullMode.Back, 0);
+        _materialCubeSelected ??= CreateMaterial(ColorRandomCubeSelected, BlendMode.One, CullMode.Back, 0);
+
         _path ??= CreateLine("Path", PathWidth);
         _path.gameObject.SetActive(count >= 2);
+
         if (count >= 2)
         {
             _path.positionCount = count;
@@ -59,10 +91,11 @@ internal class ScriptPathVisualizer : MonoBehaviour
                 _path.SetPosition(i, script.Frames[i].Position);
             }
 
-            _path.startColor = PathStartColor;
-            _path.endColor = PathEndColor;
+            _path.startColor = ColorPathStart;
+            _path.endColor = ColorPathEnd;
         }
 
+        /*
         var showLoop = count >= 2 && script.Loop && script.Frames[0].Duration > 0f;
         _loopSegment ??= CreateLine("Loop", PathWidth * 0.6f);
         _loopSegment.gameObject.SetActive(showLoop);
@@ -71,28 +104,21 @@ internal class ScriptPathVisualizer : MonoBehaviour
             _loopSegment.positionCount = 2;
             _loopSegment.SetPosition(0, script.Frames[count - 1].Position);
             _loopSegment.SetPosition(1, script.Frames[0].Position);
-            _loopSegment.startColor = _loopSegment.endColor = LoopColor;
+            _loopSegment.startColor = _loopSegment.endColor = ColorLoop;
         }
+        */
 
-        while (_arrows.Count < count)
+        Resize(_arrows, count, CreateArrow);
+        Resize(_cubeRaster, count, CreateCubeRaster);
+        Resize(_cubes, count, CreateCube);
+
+        for (var i = 0; i < count; i++)
         {
-            var arrow = CreateLine("Arrow", 1f);
-            arrow.widthCurve = ArrowWidth;
-            arrow.positionCount = 4;
-            _arrows.Add(arrow);
-        }
-
-        for (var i = 0; i < _arrows.Count; i++)
-        {
-            var arrow = _arrows[i];
-            arrow.gameObject.SetActive(i < count);
-            if (i >= count)
-            {
-                continue;
-            }
-
             var frame = script.Frames[i];
             var isSelected = i == selectedIndex;
+
+            // arrow
+            var arrow = _arrows[i];
             var scale = isSelected ? SelectedArrowScale : 1f;
             var direction = frame.Rotation * Vector3.forward * (ArrowLength * scale);
 
@@ -101,43 +127,107 @@ internal class ScriptPathVisualizer : MonoBehaviour
             arrow.SetPosition(2, frame.Position + (direction * ArrowHeadFull));
             arrow.SetPosition(3, frame.Position + direction);
             arrow.widthMultiplier = scale;
-            arrow.startColor = arrow.endColor = isSelected ? SelectedArrowColor : ArrowColor;
+            arrow.startColor = arrow.endColor = isSelected ? ColorArrowSelected : ColorArrow;
+
+            // pos cube
+            var cube = _cubes[i];
+            cube.gameObject.SetActive(frame.RandomPosition.Enabled);
+            cube.transform.localPosition = frame.Position;
+            cube.transform.localScale = Vector3.Max(frame.RandomPosition.Boundary, MinCubeSize);
+            cube.transform.localEulerAngles = frame.RandomPosition.FollowRotation ? frame.RotationEuler : Vector3.zero;
+            cube.sharedMaterial = isSelected ? _materialCubeSelected : _materialCube;
+
+            // cube raster
+            var raster = _cubeRaster[i];
+            raster.gameObject.SetActive(frame.RandomPosition.Enabled);
+            if (!frame.RandomPosition.Enabled)
+            {
+                continue;
+            }
+
+            raster.startColor = isSelected ? ColorArrowSelected : ColorRandomCubeWireFrame;
+            raster.endColor = isSelected ? ColorArrowSelected : ColorRandomCubeWireFrame;
+
+            var delta = Vector3.Max(frame.RandomPosition.Boundary, MinCubeSize).FromAbsoluteToMiddlePoint();
+            var rotation = frame.RandomPosition.FollowRotation ? frame.Rotation : Quaternion.identity;
+            
+            for (var x = 0; x < CubeCorners.Length; x++)
+            {
+                raster.SetPosition(x, frame.Position + (rotation * Vector3.Scale(CubeCorners[x], delta)));
+            }
         }
     }
 
     private LineRenderer CreateLine(string lineName, float width)
     {
-        var line = new GameObject(lineName).AddComponent<LineRenderer>();
-        line.transform.SetParent(transform, false);
-        line.sharedMaterial = GetMaterial();
-        line.useWorldSpace = false;
-        line.widthMultiplier = width;
-        line.numCornerVertices = 4;
-        line.shadowCastingMode = ShadowCastingMode.Off;
-        line.receiveShadows = false;
+        var line = CreateLineRenderer(lineName, width);
         _lines.Add(line);
 
         return line;
     }
 
-    private static Material GetMaterial()
+    private LineRenderer CreateCubeRaster()
     {
-        if (material != null)
-        {
-            return material;
-        }
+        var line = CreateLine("CubeRaster", PathWidth / 2);
+        line.positionCount = CubeCorners.Length;
+        line.startColor = ColorRandomCubeWireFrame;
+        line.endColor = ColorRandomCubeWireFrame;
 
+        return line;
+    }
+
+    private LineRenderer CreateLineRenderer(string lineName, float width)
+    {
+        var line = new GameObject(lineName).AddComponent<LineRenderer>();
+        line.transform.SetParent(transform, false);
+        line.sharedMaterial = _material;
+        line.useWorldSpace = false;
+        line.widthMultiplier = width;
+        line.numCornerVertices = 4;
+        line.shadowCastingMode = ShadowCastingMode.Off;
+        line.receiveShadows = false;
+
+        return line;
+    }
+
+    private LineRenderer CreateArrow()
+    {
+        var arrow = CreateLine("Arrow", 1f);
+        arrow.widthCurve = ArrowWidth;
+        arrow.positionCount = 4;
+        return arrow;
+    }
+
+    private MeshRenderer CreateCube()
+    {
+        var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        cube.transform.SetParent(transform, false);
+        cube.transform.localPosition = Vector3.zero;
+        cube.transform.localScale = Vector3.zero;
+        var renderer = cube.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = _materialCube;
+        var collider = cube.GetComponent<BoxCollider>();
+        collider.enabled = false;
+        
+        _lines.Add(renderer);
+        
+        return renderer;
+    }
+
+    private static Material CreateMaterial(Color color, BlendMode dstBlend = BlendMode.Zero, CullMode cull = CullMode.Off, int zWrite = 1)
+    {
         var shader = Shader.Find("Hidden/Internal-Colored");
         if (shader == null)
         {
-            return material = new Material(Plugin.ShaderVolumetricBlit);
+            return new Material(Plugin.ShaderVolumetricBlit);
         }
 
-        material = new Material(shader);
+        var material = new Material(shader);
         material.SetInt("_SrcBlend", (int)BlendMode.One);
-        material.SetInt("_DstBlend", (int)BlendMode.Zero);
-        material.SetInt("_Cull", (int)CullMode.Off);
-        material.SetInt("_ZWrite", 1);
+        material.SetInt("_DstBlend", (int)dstBlend);
+        material.SetInt("_Cull", (int)cull);
+        material.SetInt("_ZWrite", zWrite);
+        material.color = color;
 
         return material;
     }
@@ -175,6 +265,19 @@ internal class ScriptPathVisualizer : MonoBehaviour
         foreach (var line in _lines)
         {
             line.enabled = isEnabled;
+        }
+    }
+
+    private static void Resize<T>(List<T> list, int count, Func<T> create) where T : Component
+    {
+        while (list.Count < count)
+        {
+            list.Add(create());
+        }
+
+        for (var i = 0; i < list.Count; i++)
+        {
+            list[i].gameObject.SetActive(i < count);
         }
     }
 }

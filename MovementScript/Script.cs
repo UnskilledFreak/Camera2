@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Camera2.Enums;
 using Camera2.Handler;
+using Camera2.JsonConverter;
 using Camera2.Utils;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -13,20 +14,20 @@ namespace Camera2.MovementScript
 {
     internal class Script
     {
-        [JsonProperty("syncToSong")] 
+        [JsonProperty("syncToSong")]
         public bool SyncToSong { get; set; }
 
-        [JsonProperty("loop"), DefaultValue(true)] 
+        [JsonProperty("loop"), DefaultValue(true)]
         public bool Loop { get; set; } = true;
 
         public List<ScriptFrame> Frames { get; } = new List<ScriptFrame>();
 
-        [JsonIgnore] 
+        [JsonIgnore]
         public float ScriptDuration { get; private set; }
 
-        [JsonIgnore] 
+        [JsonIgnore]
         public string Name { get; set; } = "";
-        
+
         [JsonIgnore]
         private string Path => ConfigHandler.Instance.GetMovementScriptPath(Name);
 
@@ -54,10 +55,7 @@ namespace Camera2.MovementScript
                 return null;
             }
 
-            var script = new Script
-            {
-                Name = name,
-            };
+            var script = new Script { Name = name, };
 
             var scriptContent = File.ReadAllText(scriptPath);
             // Not a Noodle movement script
@@ -74,12 +72,7 @@ namespace Camera2.MovementScript
 
                 foreach (var movement in camPlusScript.movements)
                 {
-                    script.Frames.Add(new ScriptFrame
-                    {
-                        Position = new Vector3((float)movement.startpos.x, (float)movement.startpos.y, (float)movement.startpos.z), 
-                        RotationEuler = new Vector3((float)movement.startrot.x, (float)movement.startrot.y, (float)movement.startrot.z), 
-                        FOV = (float)(movement.startpos.fov ?? 0f)
-                    });
+                    script.Frames.Add(new ScriptFrame { Position = new Vector3((float)movement.startpos.x, (float)movement.startpos.y, (float)movement.startpos.z), RotationEuler = new Vector3((float)movement.startrot.x, (float)movement.startrot.y, (float)movement.startrot.z), FOV = (float)(movement.startpos.fov ?? 0f) });
 
                     script.Frames.Add(new ScriptFrame
                     {
@@ -111,12 +104,7 @@ namespace Camera2.MovementScript
 
         public Script Duplicate(string newName)
         {
-            var copy = new Script
-            {
-                Name = newName,
-                SyncToSong = SyncToSong,
-                Loop = Loop
-            };
+            var copy = new Script { Name = newName, SyncToSong = SyncToSong, Loop = Loop };
             copy.Frames.AddRange(Frames.Select(x => x.Clone()));
             copy.PopulateTimes();
             copy.Save();

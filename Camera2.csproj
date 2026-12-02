@@ -334,8 +334,8 @@
         <EmbeddedResource Include="UI\Views\CameraMovementSettings.bsml"/>
         <EmbeddedResource Include="UI\Views\CameraPreview.bsml"/>
         <EmbeddedResource Include="UI\Views\CameraSettings.bsml"/>
+        <EmbeddedResource Include="UI\Views\Settings.bsml" />
         <EmbeddedResource Include="UI\Views\SideInfo.bsml" />
-        <EmbeddedResource Include="UI\Views\CustomScenesList.bsml"/>
         <EmbeddedResource Include="UI\Views\InitialView.bsml" />
         <EmbeddedResource Include="UI\Views\SceneView.bsml"/>
         <EmbeddedResource Include="UI\Views\ScriptList.bsml"/>
@@ -355,6 +355,12 @@
         <EmbeddedResource Include="UI\Images\scene-action.png" />
         <EmbeddedResource Include="UI\Images\turn-back.png" />
         <EmbeddedResource Include="UI\Images\video-camera.png" />
+        <None Remove="UI\Views\CustomSceneList.bsml" />
+        <EmbeddedResource Include="UI\Views\CustomSceneList.bsml" />
+        <None Remove="UI\Views\CustomSceneSettings.bsml" />
+        <EmbeddedResource Include="UI\Views\CustomSceneSettings.bsml" />
+        <None Remove="UI\Views\CustomScenesList.bsml" />
+        <EmbeddedResource Include="UI\Views\CustomSceneGamePlayList.bsml" />
     </ItemGroup>
     <ItemGroup>
         <None Include="Directory.Build.props" Condition="Exists('Directory.Build.props')"/>

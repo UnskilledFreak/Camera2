@@ -1,9 +1,7 @@
-﻿using BeatSaberMarkupLanguage;
-using Camera2.Enums;
+﻿using Camera2.Enums;
 using Camera2.HarmonyPatches;
 using Camera2.Managers;
 using Camera2.UI.ViewController;
-using HMUI;
 using Zenject;
 
 namespace Camera2.UI.FlowCoordinator
@@ -12,20 +10,17 @@ namespace Camera2.UI.FlowCoordinator
     {
         internal static SceneTesterFlowCoordinator Instance { get; private set; }
         
-        private MainFlowCoordinator _mainFlowCoordinator;
         private SceneViewController _sceneViewController;
         private InitialFlowCoordinator _initialFlowCoordinator;
 
         [Inject]
         public void Construct(
-            MainFlowCoordinator mainFlowCoordinator,
             SceneViewController sceneViewController,
             InitialFlowCoordinator initialFlowCoordinator
         )
         {
             Instance = this;
             
-            _mainFlowCoordinator = mainFlowCoordinator;
             _sceneViewController = sceneViewController;
             _initialFlowCoordinator = initialFlowCoordinator;
         }

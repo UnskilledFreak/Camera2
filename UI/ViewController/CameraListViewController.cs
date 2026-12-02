@@ -14,7 +14,7 @@ using CameraType = Camera2.Enums.CameraType;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraList.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.CameraList.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/CameraList.bsml")]
     internal class CameraListViewController : BSMLAutomaticViewController
     {
         private List<object> Cams => ListDataOrdered.ToList<object>();

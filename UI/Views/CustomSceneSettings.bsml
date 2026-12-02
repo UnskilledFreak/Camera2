@@ -1,0 +1,35 @@
+﻿<vertical child-control-height="false" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://monkeymanboy.github.io/BSML-Docs/ https://raw.githubusercontent.com/monkeymanboy/BSML-Docs/gh-pages/BSMLSchema.xsd">
+    <text id="emptyHint" text="" align="Center" font-size="4" color="#CCC"/>
+    <vertical id="sceneSettings" vertical-fit="PreferredSize" spacing="1">
+        <modifier-container child-expand-width="true" horizontal-fit="PreferredSize">
+            <string-setting text="Name" value="SceneName" bind-value="true" apply-on-change="true"/>
+            <dropdown-list-setting text="Key group" value="KeyGroup" choices="KeyGroups" bind-value="true" apply-on-change="true"
+                                   hover-hint="Narrows down the list of keys below"
+            />
+            <dropdown-list-setting id="keyDropdown" text="Key" value="KeyName" choices="Keys" bind-value="true" apply-on-change="true"
+                                   hover-hint="Pressing this key switches to this Custom Scene. F1 is reserved, it switches back to the normal scene"
+            />
+        </modifier-container>
+        <text id="keyHint" text="" align="Center" font-size="3" color="#d5a145"/>
+        <text id="camCountText" text="" align="Center" font-size="3.5" color="#CCC"/>
+        <horizontal>
+            <vertical pad-left="3" pad-right="3">
+                <custom-list id="camList" select-cell="ToggleCamera" contents="Cams" visible-cells="5" list-width="80" stick-scrolling="true">
+                    <vertical id="bgContainer" bg="round-rect-panel" pad="1" horizontal-fit="Unconstrained">
+                        <horizontal>
+                            <text text="~Name" align="MidlineLeft" font-size="3"/>
+                            <text id="stateText" text="~State" align="TopRight" font-size="2.5"/>
+                        </horizontal>
+                        <horizontal>
+                            <text text="~Details" align="MidlineLeft" font-size="2.3" font-color="#BBB"/>
+                        </horizontal>
+                    </vertical>
+                </custom-list>
+            </vertical>
+            <vertical preferred-width="4">
+                <page-button event-click="camList#PageUp" direction="Up" pref-height="3" pref-width="4"/>
+                <page-button event-click="camList#PageDown" direction="Down" pref-height="3" pref-width="4"/>
+            </vertical>
+        </horizontal>
+    </vertical>
+</vertical>

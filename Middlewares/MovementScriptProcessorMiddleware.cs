@@ -3,6 +3,7 @@ using Camera2.Interfaces;
 using Camera2.Managers;
 using Camera2.Utils;
 using Camera2.Enums;
+using Camera2.Extensions;
 using Camera2.MovementScript;
 using UnityEngine;
 using CameraType = Camera2.Enums.CameraType;
@@ -12,16 +13,19 @@ namespace Camera2.Middlewares
     internal class MovementScriptProcessorMiddleware : CamMiddleware, IMHandler
     {
         private Script _loadedScript;
+        private Script _sourceScript;
         private float _currentAnimationTime;
         private int _frameIndex;
         private float _lastFov;
         private Vector3 _lastPos = Vector3.zero;
         private Quaternion _lastRot = Quaternion.identity;
         private float _lastAnimTime;
-        private ScriptFrame TargetScriptFrame => _loadedScript.Frames[_frameIndex];
         private bool _wasInAndIsFinished;
         private bool _isPaused;
         private ScriptFrame _blendFrame;
+        private int _loopIndex;
+
+        private ScriptFrame TargetScriptFrame => _loadedScript.Frames[_frameIndex];
 
         internal bool FollowerControlsRotation { get; private set; }
 
@@ -46,7 +50,7 @@ namespace Camera2.Middlewares
                 {
                     RemoveTransformer(TransformerTypeAndOrder.MovementScriptProcessor);
                 }
-                
+
                 /*
                 if (Settings.MovementScript.FromOrigin)
                 {
@@ -64,6 +68,7 @@ namespace Camera2.Middlewares
             }
 
             _loadedScript = null;
+            _sourceScript = null;
             _frameIndex = 0;
             _lastFov = 0f;
             Cam.Camera.fieldOfView = Settings.FOV;
@@ -96,9 +101,10 @@ namespace Camera2.Middlewares
 
             if (_loadedScript == null)
             {
-                _loadedScript = MovementScriptManager.GetRandomFromPossibles(Settings.MovementScript.ScriptList);
-
-                if (_loadedScript == null)
+                _sourceScript = MovementScriptManager.GetRandomFromPossibles(Settings.MovementScript.ScriptList);
+                _loadedScript = _sourceScript;
+                
+                if (_sourceScript == null)
                 {
                     return true;
                 }
@@ -106,6 +112,23 @@ namespace Camera2.Middlewares
                 //_lastFov = Cam.Camera.fieldOfView;
                 _lastFov = Settings.FOV;
                 Cam.Camera.fieldOfView = Settings.FOV;
+
+                if (_sourceScript.Frames.Any(x => x.RandomPosition.Enabled))
+                {
+                    var copy = new Script
+                    {
+                        Name = _sourceScript.Name, 
+                        Loop = _sourceScript.Loop, 
+                        SyncToSong = _sourceScript.SyncToSong,
+                    };
+                    copy.Frames.AddRange(_sourceScript.Frames.Select(x => x.Clone()));
+                    copy.PopulateTimes();
+                    _loadedScript = copy;
+                }
+
+                _loopIndex = 0;
+                
+                RandomizeFrames();
 
                 Cam.LogInfo($"Applying Movement script {_loadedScript.Name} for camera {Cam.Name}");
 
@@ -159,10 +182,20 @@ namespace Camera2.Middlewares
                         Settings.TargetPosition = _loadedScript.Frames.Last().Position;
                     });
                     Settings.ApplyPositionAndRotation();
-                    _wasInAndIsFinished  = true;
+                    _wasInAndIsFinished = true;
                     return true;
                 }
 
+                var loopIndex = _loadedScript.SyncToSong && SceneUtil.IsInSong
+                    ? Mathf.FloorToInt(_currentAnimationTime / _loadedScript.ScriptDuration)
+                    : _loopIndex + 1;
+
+                if (loopIndex != _loopIndex)
+                {
+                    _loopIndex = loopIndex;
+                    RandomizeFrames();
+                }
+                
                 _currentAnimationTime %= _loadedScript.ScriptDuration;
                 _lastAnimTime = _currentAnimationTime;
                 _frameIndex = 0;
@@ -301,6 +334,31 @@ namespace Camera2.Middlewares
         internal void SetPaused(bool isPaused)
         {
             _isPaused = isPaused;
+        }
+
+        private void RandomizeFrames()
+        {
+            if (_loadedScript == _sourceScript)
+            {
+                return;
+            }
+
+            Cam.LogDebug("Randomizing frames");
+
+            for (var i = 0; i < _sourceScript.Frames.Count; i++)
+            {
+                var frame = _sourceScript.Frames[i];
+                if (frame.RandomPosition.Enabled)
+                {
+                    var delta = frame.RandomPosition.Boundary.FromAbsoluteToMiddlePoint();
+                    var offset = new Vector3(
+                        Random.Range(-delta.x, delta.x),
+                        Random.Range(-delta.y, delta.y),
+                        Random.Range(-delta.z, delta.z)
+                    );
+                    _loadedScript.Frames[i].Position = frame.Position + (frame.RandomPosition.FollowRotation ? frame.Rotation * offset : offset);
+                }
+            }
         }
     }
 }

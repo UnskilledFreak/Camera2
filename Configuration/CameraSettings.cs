@@ -223,7 +223,8 @@ namespace Camera2.Configuration
         [JsonProperty("visibleObjects")]
         private GameObjects _visibleObjects;
 
-        [JsonConverter(typeof(ScreenRectConverter)), JsonProperty("viewRect")]
+        [JsonConverter(typeof(ScreenRectConverter))]
+        [JsonProperty("viewRect")]
         private ScreenRect ViewRectCfg
         {
             get => ViewRect;

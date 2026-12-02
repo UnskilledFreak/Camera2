@@ -7,12 +7,13 @@ using UnityEngine.UI;
 namespace Camera2.UI.ViewController
 {
     [ViewDefinition("Camera2.UI.Views.CameraPreview.bsml")]
-    [HotReload(RelativePathToLayout = "../Views.CameraPreview.bsml")]
+    [HotReload(RelativePathToLayout = "../Views/CameraPreview.bsml")]
     internal class CameraPreviewViewController : BSMLAutomaticViewController
     {
         private UnityEngine.RenderTexture _renderTexture;
-        
-        [UIComponent("previewImage"), UsedImplicitly]
+
+        [UIComponent("previewImage")]
+        [UsedImplicitly]
         public RawImage image = null;
         
         public void OnEnable()
