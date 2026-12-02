@@ -56,9 +56,9 @@
                 <horizontal preferred-width="90">
                     <text text="Positions or Offsets" color="#CCC" font-size="3" align="Center"/>
                 </horizontal>
-                <slider-setting text="Position X" min="-10" max="10" increment="0.01" show-buttons="true" value="TargetPosX" bind-value="true" apply-on-change="true"/>
-                <slider-setting text="Position Y" min="-10" max="10" increment="0.01" show-buttons="true" value="TargetPosY" bind-value="true" apply-on-change="true"/>
-                <slider-setting text="Position Z" min="-10" max="10" increment="0.01" show-buttons="true" value="TargetPosZ" bind-value="true" apply-on-change="true"/>
+                <slider-setting text="Position X" min="-10" max="10" increment="0.001" formatter="FormatThreeDecimals" show-buttons="true" value="TargetPosX" bind-value="true" apply-on-change="true"/>
+                <slider-setting text="Position Y" min="-10" max="10" increment="0.001" formatter="FormatThreeDecimals" show-buttons="true" value="TargetPosY" bind-value="true" apply-on-change="true"/>
+                <slider-setting text="Position Z" min="-10" max="10" increment="0.001" formatter="FormatThreeDecimals" show-buttons="true" value="TargetPosZ" bind-value="true" apply-on-change="true"/>
                 <slider-setting id="SliderPosRotOffsetX" text="Rotation X" min="-179.99" max="180" increment="0.01" show-buttons="true" value="TargetRotX" bind-value="true" apply-on-change="true"/>
                 <slider-setting id="SliderPosRotOffsetY" text="Rotation Y" min="-179.99" max="180" increment="0.01" show-buttons="true" value="TargetRotY" bind-value="true" apply-on-change="true"/>
                 <slider-setting id="SliderPosRotOffsetZ" text="Rotation Z" min="-179.99" max="180" increment="0.01" show-buttons="true" value="TargetRotZ" bind-value="true" apply-on-change="true"/>
