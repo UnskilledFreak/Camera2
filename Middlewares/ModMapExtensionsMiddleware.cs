@@ -14,6 +14,8 @@ namespace Camera2.Middlewares
     {
         [CanBeNull]
         private GameObject _noodleOrigin;
+        [CanBeNull]
+        private Transform _noodleTrack;
 
         public bool Pre()
         {
@@ -32,6 +34,7 @@ namespace Camera2.Middlewares
             if (_noodleOrigin is null || _noodleOrigin == null)
             {
                 _noodleOrigin = null;
+                _noodleTrack = null;
             }
 
             // Noodle maps do not *necessarily* have a player track if it not actually used            
@@ -41,13 +44,13 @@ namespace Camera2.Middlewares
                 _noodleOrigin = ParentManager.Get("NoodlePlayerTrackHead", lookupDelay) ?? ParentManager.Get("NoodlePlayerTrackRoot", lookupDelay);
             }
 
-            if (!(_noodleOrigin is null))
+            if (_noodleOrigin is not null)
             {
                 if (Transformer == null)
                 {
                     AddTransformer(TransformerTypeAndOrder.ModMapParenting);
                 }
-                
+
                 //if (!ScenesManager.IsOnCustomScene && !HookFPFCToggle.isInFPFC && ScenesManager.LoadedScene != SceneTypes.PlayingModmap)
                 if (!HookFPFCToggle.isInFPFC && ScenesManager.LoadedScene != SceneTypes.PlayingModmap)
                 {
@@ -55,11 +58,18 @@ namespace Camera2.Middlewares
                     ScenesManager.SwitchToScene(SceneTypes.PlayingModmap);
                 }
 
-                Transformer!.Rotation = _noodleOrigin!.transform.localRotation;
-                Transformer!.Position = Settings.IsFollowerCam()
-                    ? Cam.CalculatePositionOffsetOnRotation(_noodleOrigin.transform.localRotation, _noodleOrigin.transform.localPosition)
-                    : _noodleOrigin.transform.localPosition;
+                if (_noodleTrack is null)
+                {
+                    ResolveTrack();
+                }
 
+                GetTrackPose(_noodleTrack, out var position, out var rotation);
+                
+                Transformer!.Rotation = rotation;
+                Transformer!.Position = Settings.IsFollowerCam()
+                    ? Cam.CalculatePositionOffsetOnRotation(rotation, position)
+                    : position;
+                
                 return true;
             }
 
@@ -79,6 +89,7 @@ namespace Camera2.Middlewares
             Transformer.Rotation = Quaternion.identity;
 
             _noodleOrigin = null;
+            _noodleTrack = null;
 
             return true;
         }
@@ -86,10 +97,12 @@ namespace Camera2.Middlewares
         public void Post() { }
 
         public void CamConfigReloaded() { }
+
         public void ForceReset()
         {
             RemoveTransformer(TransformerTypeAndOrder.ModMapParenting);
             _noodleOrigin = null;
+            _noodleTrack = null;
         }
 
         internal bool TryGetFollowerParentPose(out Vector3 position, out Quaternion rotation)
@@ -101,11 +114,31 @@ namespace Camera2.Middlewares
                 return false;
             }
 
-            var origin = _noodleOrigin.transform;
-            rotation = origin.localRotation;
-            position = origin.localPosition + HookRoomAdjust.Position - (rotation * HookRoomAdjust.Position);
+            GetTrackPose(_noodleTrack, out position, out rotation);
+            
+            position += HookRoomAdjust.Position - (rotation * HookRoomAdjust.Position);
 
             return true;
+        }
+
+        private void ResolveTrack()
+        {
+            var marker = _noodleOrigin!.transform;
+            _noodleTrack = marker.parent != null && marker.GetComponent("MirrorParentTransform") != null 
+                ? marker.parent 
+                : marker;
+        }
+
+        private static void GetTrackPose(Transform track, out Vector3 position, out Quaternion rotation)
+        {
+            position = track.localPosition;
+            rotation = track.localRotation;
+
+            for (var parent = track.parent; parent != null && parent.name == "ParentObject"; parent = parent.parent)
+            {
+                position = parent.localPosition + (parent.localRotation * Vector3.Scale(parent.localScale, position));
+                rotation = parent.localRotation * rotation;
+            }
         }
     }
 }
