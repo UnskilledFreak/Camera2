@@ -76,7 +76,7 @@ The settings of the selected camera are split into tabs. Not every tab shows up 
 |ModMaps|follow the player movement of noodle maps, make walls visible on modded maps and hide the HUD on them|
 |360/90|follow the rotation of 360 and 90 degree maps, with its own smoothing|
 |Scenes|pick the [scenes](#scenes) the camera is active in|
-|Effects|transparency threshold and depth texture, needed if you want a transparent background|
+|Effects|transparency threshold and depth texture, needed if you want a transparent background, ignore Vivify effects|
 |Misc|orthographic projection, attach to the spectator platform in multiplayer, near clip plane and a FPS limit (do not touch that one unless you really need it)|
 |Display|position and size of the camera on your desktop from 0 to 1, where 0 / 0 is the bottom left corner|
 |Movement Scripts|if scripts start from the origin or from the position of the camera and if they also run in the menu|
