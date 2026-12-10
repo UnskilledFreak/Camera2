@@ -76,7 +76,7 @@ The settings of the selected camera are split into tabs. Not every tab shows up 
 |ModMaps|follow the player movement of noodle maps, make walls visible on modded maps and hide the HUD on them|
 |360/90|follow the rotation of 360 and 90 degree maps, with its own smoothing|
 |Scenes|pick the [scenes](#scenes) the camera is active in|
-|Effects|transparency threshold and depth texture, needed if you want a transparent background, ignore Vivify effects|
+|Effects|transparency threshold and depth texture, needed if you want a transparent background, ignore Vivify effects, ignore NalulunaAvatars platform light|
 |Misc|orthographic projection, attach to the spectator platform in multiplayer, near clip plane and a FPS limit (do not touch that one unless you really need it)|
 |Display|position and size of the camera on your desktop from 0 to 1, where 0 / 0 is the bottom left corner|
 |Movement Scripts|if scripts start from the origin or from the position of the camera and if they also run in the menu|
@@ -283,6 +283,9 @@ Tested with Proton 10 and 11 as well es GE-Proton 10-34 and 11-12.
 
 ## Changelog
 The first number is the version of the original Camera2 it is based on, the second one is mine.
+- 0.6.119 + 0.9.2
+  - fixed noodle player path tracking on newer maps make the cam not follow the path correctly
+  - added `IgnoreNalulunaAvatarsPlatformLight` option to each cam, renders Vivify maps without NalulunaAvatars platform light, which turns some maps white with full bloom
 - 0.6.119 + 0.9.0
   - UI overhaul - with main menu, sub menus and other things
   - added `IgnoreVivifyEffects` option to each cam to ignore effects applied by Vivify

@@ -1,4 +1,5 @@
-﻿using IPA.Loader;
+﻿using System;
+using IPA.Loader;
 using System.Linq;
 
 namespace Camera2.Utils
@@ -10,26 +11,28 @@ namespace Camera2.Utils
 
 #if PRE_1_37_1
         public static bool IsProbablyWallMap(IDifficultyBeatmap map) => IsModCapable && IsModdedMap(map);
-        
-        public static bool IsModdedMap(IDifficultyBeatmap map) => HasSongCore && IsModCapable && IsModdedMapFunc(map);
+        public static bool IsModdedMap(IDifficultyBeatmap map) => HasSongCore && IsModCapable && HasRequirement(map, IsModMapRequirement);
+        public static bool IsVivifyMap(IDifficultyBeatmap map) => HasSongCore && HasRequirement(map, IsVivifyRequirement);
 #elif PRE_1_40_8
         public static bool IsProbablyWallMap(BeatmapLevel map, BeatmapKey beatmapKey) => IsModCapable && IsModdedMap(map, beatmapKey);
-        
-        public static bool IsModdedMap(BeatmapLevel map, BeatmapKey beatmapKey) => HasSongCore && IsModCapable && IsModdedMapFunc(map, beatmapKey);
+        public static bool IsModdedMap(BeatmapLevel map, BeatmapKey beatmapKey) => HasSongCore && IsModCapable && HasRequirement(map, beatmapKey, IsModMapRequirement);
+        public static bool IsVivifyMap(BeatmapLevel map, BeatmapKey beatmapKey) => HasSongCore && HasRequirement(map, beatmapKey, IsVivifyRequirement);
 #else
         public static bool IsProbablyWallMap(BeatmapKey beatmapKey) => IsModCapable && IsModdedMap(beatmapKey);
-        
-        public static bool IsModdedMap(BeatmapKey beatmapKey) => HasSongCore && IsModCapable && IsModdedMapFunc(beatmapKey);
+        public static bool IsModdedMap(BeatmapKey beatmapKey) => HasSongCore && IsModCapable && HasRequirement(beatmapKey, IsModMapRequirement);
+        public static bool IsVivifyMap(BeatmapKey beatmapKey) => HasSongCore && HasRequirement(beatmapKey, IsVivifyRequirement);
 #endif
 
+        private static bool IsModMapRequirement(string req) => req is "Mapping Extensions" or "Noodle Extensions";
+        private static bool IsVivifyRequirement(string req) => req == "Vivify";
 
         // Separate method so we don't throw if there is no SongCore
 #if PRE_1_37_1
-        private static bool IsModdedMapFunc(IDifficultyBeatmap map)
-#elif PRE_1_40_8 
-        private static bool IsModdedMapFunc(BeatmapLevel map, BeatmapKey beatmapKey)
+        private static bool HasRequirement(IDifficultyBeatmap map, Func<string, bool> requirement)
+#elif PRE_1_40_8
+        private static bool HasRequirement(BeatmapLevel map, BeatmapKey beatmapKey, Func<string, bool> requirement)
 #else
-        private static bool IsModdedMapFunc(BeatmapKey beatmapKey)
+        private static bool HasRequirement(BeatmapKey beatmapKey, Func<string, bool> requirement)
 #endif
         {
             try
@@ -38,17 +41,17 @@ namespace Camera2.Utils
                 return SongCore.Collections.RetrieveDifficultyData(map)
                     ?.additionalDifficultyData
                     ._requirements
-                    .Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
+                    .Any(requirement) == true;
 #elif PRE_1_40_8
                 return map != null && SongCore.Collections.RetrieveDifficultyData(map, beatmapKey)
                     ?.additionalDifficultyData
                     ._requirements
-                    .Any(x => x == "Mapping Extensions" || x == "Noodle Extensions") == true;
+                    .Any(requirement) == true;
 #else
                 return SongCore.Collections.GetCustomLevelSongDifficultyData(beatmapKey)
                     ?.additionalDifficultyData
                     ._requirements
-                    .Any(x => x is "Mapping Extensions" or "Noodle Extensions") == true;
+                    .Any(requirement) == true;
 #endif
             }
             catch

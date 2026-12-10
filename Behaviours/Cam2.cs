@@ -279,6 +279,7 @@ namespace Camera2.Behaviours
                 MakeMiddleware<VmcAvatarMiddleware>()
             ];
             camClone.AddComponent<CamPostProcessor>().Init(this);
+            camClone.AddComponent<NalulunaPlatformLightSuppressor>().Init(this);
 
             SpoutHandler = camClone.AddComponent<SpoutHandler>();
             SpoutHandler.Init(this);

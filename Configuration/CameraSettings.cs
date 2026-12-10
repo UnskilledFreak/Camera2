@@ -219,6 +219,9 @@ namespace Camera2.Configuration
 
         [JsonProperty("ignoreVivifyEffects")]
         public bool IgnoreVivifyEffects { get; set; }
+        
+        [JsonProperty("ignoreNalulunaAvatarsPlatformLights")]
+        public bool IgnoreNalulunaAvatarsPlatformLights { get; set; }
 
         [JsonProperty("visibleObjects")]
         private GameObjects _visibleObjects;

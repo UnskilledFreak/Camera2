@@ -11,6 +11,7 @@ using Camera2.Configuration;
 using Camera2.Enums;
 using Camera2.Extensions;
 using Camera2.Managers;
+using Camera2.Utils;
 using HarmonyLib;
 using HMUI;
 using JetBrains.Annotations;
@@ -383,6 +384,16 @@ namespace Camera2.UI.ViewController
             get => CurrentCam.Settings.IgnoreVivifyEffects;
             set => CurrentCam.Settings.IgnoreVivifyEffects = value;
         }
+
+        [UsedImplicitly]
+        internal bool IgnoreNalulunaAvatarsPlatformLight
+        {
+            get => CurrentCam.Settings.IgnoreNalulunaAvatarsPlatformLights;
+            set => CurrentCam.Settings.IgnoreNalulunaAvatarsPlatformLights = value;
+        }
+
+        [UsedImplicitly]
+        internal bool HasNalulunaAvatars => NalulunaAvatarsUtil.IsInstalled;
 
         [UsedImplicitly]
         internal float ViewRectX

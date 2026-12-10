@@ -185,6 +185,9 @@
                 />
                 <slider-setting text="Transparency Threshold *" min="0" max="79.5" increment="0.5" value="PostprocessingTransparencyThreshold" bind-value="true" apply-on-change="true" show-buttons="true"/>
                 <checkbox text="Ignore Vivify Effects" value="IgnoreVivifyEffects" bind-value="true" apply-on-change="true" hover-hint="The camera will ignore Vivify effects, or at least it tries to. Some bundles are just a pain..."/>
+                <checkbox text="Ignore NalulunaAvatars Platform Light" value="IgnoreNalulunaAvatarsPlatformLight" bind-value="true" apply-on-change="true" interactable="~HasNalulunaAvatars"
+                          hover-hint="Vivify maps only: renders this camera without the platform light of NalulunaAvatars. Fixes maps turning white with bloom. Only works if Vivify and NalulunaAvatars is installed and activated."
+                />
             </modifier-container>
             <text text="* Higher = More Transparent, 0 = Off" color="#CCC" font-size="3" align="Center"/>
         </vertical>
