@@ -283,6 +283,10 @@ Tested with Proton 10 and 11 as well es GE-Proton 10-34 and 11-12.
 
 ## Changelog
 The first number is the version of the original Camera2 it is based on, the second one is mine.
+- 0.6.119 + 0.9.3
+  - added the thumbstick camera bush and pull movement back
+  - added rotation camera positioning
+  - added controller mimic camera positioning
 - 0.6.119 + 0.9.2
   - fixed noodle player path tracking on newer maps make the cam not follow the path correctly
   - added `IgnoreNalulunaAvatarsPlatformLight` option to each cam, renders Vivify maps without NalulunaAvatars platform light, which turns some maps white with full bloom

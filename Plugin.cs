@@ -36,7 +36,7 @@ namespace Camera2
         public const bool ImModded = true;
 
         [UsedImplicitly]
-        public static Version ModdedVersion = new(0, 9, 2);
+        public static Version ModdedVersion = new(0, 9, 1);
 
         internal static IPALogger Log { get; private set; }
         internal static Material ShaderMatLuminanceKey;
