@@ -284,7 +284,7 @@ Tested with Proton 10 and 11 as well es GE-Proton 10-34 and 11-12.
 ## Changelog
 The first number is the version of the original Camera2 it is based on, the second one is mine.
 - 0.6.119 + 0.9.3
-  - added the thumbstick camera bush and pull movement back
+  - added the thumbstick camera push and pull movement back
   - added rotation camera positioning
   - added controller mimic camera positioning
 - 0.6.119 + 0.9.2
