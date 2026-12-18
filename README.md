@@ -174,6 +174,7 @@ The mod itself only has three general options. There is no UI for them, they are
 |AutoSwitchFromCustom|`UserData/Camera2/Scenes.json`|allows the scene to switch back to a default one when a custom one is active|
 |NoodleParentLookupDelay|`UserData/Camera2.json`|the delay (in seconds) on how fast the mod should look for a noodle-track (player movement)|
 |TargetParentLookupDelay|`UserData/Camera2.json`|the delay (in seconds) on how fast the mod should look for a parent (attached and follower cams)|
+|Enable camera snapping|`UserData/Camera2.json`|snaps cameras to rounded numbers to prevent minimal tilting when grabbing and positioning cameras in VR|
 
 ## Scenes
 Where CameraPlus has profiles, Camera2 has scenes. A scene is nothing more than a list of cameras which are active in a certain situation like being in the menu, playing a map or watching a replay. The mod switches between them on its own.
