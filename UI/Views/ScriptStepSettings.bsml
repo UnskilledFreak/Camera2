@@ -59,6 +59,9 @@
             <checkbox text="Follower: smooth Rot" value="SmoothRotation" bind-value="true" apply-on-change="true"
                       hover-hint="Follower cameras turn smoothly while moving to this step when it switches between looking at the target and the rotation of a step, instead of snapping"
             />
+            <checkbox text="Follower: Fake Zoom" value="EnableFakeZoom" bind-value="true" apply-on-change="true"
+                      hover-hint="Enable fake zoom while moving. Only for follower cameras with fake zoom, ignored if this step sets a field of view"
+            />
         </modifier-container>
     </tab>
 

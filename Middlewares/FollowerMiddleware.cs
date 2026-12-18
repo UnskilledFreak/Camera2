@@ -41,12 +41,22 @@ namespace Camera2.Middlewares
                 return true;
             }
 
+            var isInMovementScript = Chain.HasType(TransformerTypeAndOrder.MovementScriptProcessor);
+            var useFakeZoom = Settings.SmoothFollow.FollowerFakeZoom.IsValid() && (!isInMovementScript || ScriptAllowsFakeZoom());
+
             // don't track until MovementScript is done
-            if (Chain.HasType(TransformerTypeAndOrder.MovementScriptProcessor) && !ScriptLeavesRotationToFollower())
+            if (isInMovementScript && !ScriptLeavesRotationToFollower())
             {
                 // remove follower chain so rotations won't stick
                 RemoveTransformer(TransformerTypeAndOrder.Follower);
                 _isInMovementScript = true;
+
+                if (useFakeZoom)
+                {
+                    var targetDirection = GetTargetDirection();
+                    ApplyFakeZoom(targetDirection, targetDirection + _drunkPositionOffset + GetLookAtPositionOffset());
+                }
+
                 return true;
             }
 
@@ -58,25 +68,16 @@ namespace Camera2.Middlewares
                 Settings.ApplyPositionAndRotation();
             }
 
-            // position to look at, not the cams position, why do I have to negate it? ö.o
-            var realTargetPosition = -(Cam.Camera.transform.localPosition - Settings.Parent.position);
-            
+            // position to look at, not the cams position
+            var realTargetPosition = GetTargetDirection();
+
             GetRandomIf(1, 80, 20, 20, 20, -10, 10, ref _drunkPositionOffset);
-            var targetPositionWitOffset = realTargetPosition.Clone() + _drunkPositionOffset;
-            if (Settings.SmoothFollow.FollowerUseOffsetRotationAsPosition)
+
+            var targetPositionWithOffset = realTargetPosition + _drunkPositionOffset + GetLookAtPositionOffset();
+            
+            if (useFakeZoom)
             {
-                targetPositionWitOffset += Settings.SmoothFollow.FollowerOffsetPositionIsRelative
-                    ? Vector3.Scale(Settings.SmoothFollow.FollowerOffsetPositionRelativeType switch
-                    {
-                        FollowerPositionOffsetType.Right => Settings.Parent.right,
-                        FollowerPositionOffsetType.Left => -Settings.Parent.right,
-                        FollowerPositionOffsetType.Up => Settings.Parent.up,
-                        FollowerPositionOffsetType.Down => -Settings.Parent.up,
-                        FollowerPositionOffsetType.Forward => Settings.Parent.forward,
-                        FollowerPositionOffsetType.Backward => -Settings.Parent.forward,
-                        _ => Settings.Parent.forward
-                    }, Settings.TargetRotation)
-                    : Settings.TargetRotation;
+                ApplyFakeZoom(realTargetPosition, targetPositionWithOffset);
             }
 
             // calculate the vector where "up" is, this is only used for noodle maps with player movement
@@ -90,7 +91,7 @@ namespace Camera2.Middlewares
                 }
             }
 
-            var lookRotation = Quaternion.LookRotation(targetPositionWitOffset, upVector);
+            var lookRotation = Quaternion.LookRotation(targetPositionWithOffset, upVector);
 
             // calculate the rotation offset
             if (!Settings.SmoothFollow.FollowerUseOffsetRotationAsPosition && !Settings.SmoothFollow.FollowerOffsetPositionIsRelative)
@@ -108,7 +109,7 @@ namespace Camera2.Middlewares
             {
                 _isInMovementScript = false;
             }
-            
+
             if (TeleportOnNextFrame)
             {
                 TeleportOnNextFrame = false;
@@ -117,7 +118,7 @@ namespace Camera2.Middlewares
             else
             {
                 GetRandomIf(2, 70, 30, 30, 45, -30, 30, ref _drunkRotation);
-                Transformer!.Rotation = Transformer.Rotation.Slerp(lookRotation * Quaternion.Euler(_drunkRotation), GetSlerpTime( Settings.SmoothFollow.Rotation, GetRandomNumber(5f, 50f)));
+                Transformer!.Rotation = Transformer.Rotation.Slerp(lookRotation * Quaternion.Euler(_drunkRotation), GetSlerpTime(Settings.SmoothFollow.Rotation, GetRandomNumber(5f, 50f)));
             }
 
             GetRandomIf(3, 50, 20, 5, 10, -1.5f, 1.5f, ref _drunkPosition, true);
@@ -131,17 +132,6 @@ namespace Camera2.Middlewares
             else
             {
                 Transformer.Position = Vector3.zero;
-            }
-
-            if (Settings.SmoothFollow.FollowerFakeZoom.IsValid())
-            {
-                //var distance = Mathf.Abs(Vector3.Distance(Cam.Camera.transform.localPosition, Settings.Parent.position + positionOffset));
-                var distance = Mathf.Abs(Vector3.Distance(Cam.Camera.transform.localPosition, Settings.SmoothFollow.FollowerFakeZoom.IgnorePositionOffset ? realTargetPosition : targetPositionWitOffset));
-                var fovDelta = Settings.SmoothFollow.FollowerFakeZoom.FarthestFOV - Settings.SmoothFollow.FollowerFakeZoom.NearestFOV;
-                //var fov = Mathf.Clamp(Settings.SmoothFollow.FollowerFakeZoom.MaxFOV - (Settings.SmoothFollow.FollowerFakeZoom.Distance * Mathf.Log(distance)), Settings.SmoothFollow.FollowerFakeZoom.MinFOV, Settings.SmoothFollow.FollowerFakeZoom.MaxFOV);
-                var fov = (Mathf.Clamp(distance / Settings.SmoothFollow.FollowerFakeZoom.Distance, .01f, 1f) * fovDelta) + Settings.SmoothFollow.FollowerFakeZoom.NearestFOV;
-                //Cam.LogInfo("distance: " + distance + " - FOV = " + fov);
-                Cam.Camera.fieldOfView = fov;
             }
 
             return true;
@@ -158,8 +148,8 @@ namespace Camera2.Middlewares
         {
             _inDrunkCooldown.Clear();
             _drunkPosition = Vector3.zero;
-            _drunkPositionOffset  = Vector3.zero;
-            _drunkRotation  = Vector3.zero;
+            _drunkPositionOffset = Vector3.zero;
+            _drunkRotation = Vector3.zero;
         }
 
         private bool ScriptLeavesRotationToFollower()
@@ -209,10 +199,52 @@ namespace Camera2.Middlewares
                 IsRandomHeck(p3) ? GetRandomNumber(min, max) : 0
             );
         }
-        
+
         private float GetRandomNumber(float minimum, float maximum)
-        { 
+        {
             return (float)((_random.NextDouble() * (maximum - minimum)) + minimum);
+        }
+
+        private Vector3 GetTargetDirection() => Settings.Parent.position - Cam.Camera.transform.localPosition;
+
+        private Vector3 GetLookAtPositionOffset()
+        {
+            if (!Settings.SmoothFollow.FollowerUseOffsetRotationAsPosition)
+            {
+                return Vector3.zero;
+            }
+
+            return Settings.SmoothFollow.FollowerOffsetPositionIsRelative
+                ? Vector3.Scale(Settings.SmoothFollow.FollowerOffsetPositionRelativeType switch
+                {
+                    FollowerPositionOffsetType.Right => Settings.Parent.right,
+                    FollowerPositionOffsetType.Left => -Settings.Parent.right,
+                    FollowerPositionOffsetType.Up => Settings.Parent.up,
+                    FollowerPositionOffsetType.Down => -Settings.Parent.up,
+                    FollowerPositionOffsetType.Forward => Settings.Parent.forward,
+                    FollowerPositionOffsetType.Backward => -Settings.Parent.forward,
+                    _ => Settings.Parent.forward
+                }, Settings.TargetRotation)
+                : Settings.TargetRotation;
+        }
+
+        private void ApplyFakeZoom(Vector3 targetDirection, Vector3 targetDirectionWithOffset)
+        {
+            var fakeZoom = Settings.SmoothFollow.FollowerFakeZoom;
+            var distance = (fakeZoom.IgnorePositionOffset ? targetDirection : targetDirectionWithOffset).magnitude;
+            var fovDelta = fakeZoom.FarthestFOV - fakeZoom.NearestFOV;
+            
+            Cam.Camera.fieldOfView = (Mathf.Clamp(distance / fakeZoom.Distance, .01f, 1f) * fovDelta) + fakeZoom.NearestFOV;
+        }
+
+        private bool ScriptAllowsFakeZoom()
+        {
+            if (_scriptProcessor == null)
+            {
+                _scriptProcessor = GetComponent<MovementScriptProcessorMiddleware>();
+            }
+
+            return _scriptProcessor != null && _scriptProcessor.FollowerUsesFakeZoom;
         }
     }
 }

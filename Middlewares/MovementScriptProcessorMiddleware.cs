@@ -28,10 +28,13 @@ namespace Camera2.Middlewares
         private ScriptFrame TargetScriptFrame => _loadedScript.Frames[_frameIndex];
 
         internal bool FollowerControlsRotation { get; private set; }
+        
+        internal bool FollowerUsesFakeZoom { get; private set; }
 
         private void Reset()
         {
             FollowerControlsRotation = false;
+            FollowerUsesFakeZoom = false;
             _blendFrame = null;
 
             if (_wasInAndIsFinished)
@@ -111,7 +114,10 @@ namespace Camera2.Middlewares
 
                 //_lastFov = Cam.Camera.fieldOfView;
                 _lastFov = Settings.FOV;
-                Cam.Camera.fieldOfView = Settings.FOV;
+                if (!IsFakeZoomAllowed(_sourceScript.Frames.FirstOrDefault()))
+                {
+                    Cam.Camera.fieldOfView = Settings.FOV;
+                }
 
                 if (_sourceScript.Frames.Any(x => x.RandomPosition.Enabled))
                 {
@@ -202,6 +208,10 @@ namespace Camera2.Middlewares
             }
 
             Transformer.ApplyAsAbsolute = Settings.IsFollowerCam();
+            if (FollowerUsesFakeZoom)
+            {
+                _lastFov = Cam.Camera.fieldOfView;
+            }
 
             for (;;)
             {
@@ -230,6 +240,7 @@ namespace Camera2.Middlewares
                 {
                     _lastPos = Transformer.Position = TargetScriptFrame.Position;
                     ApplyRotation(TargetScriptFrame, 1f, true);
+                    FollowerUsesFakeZoom = IsFakeZoomAllowed(TargetScriptFrame);
                     if (TargetScriptFrame.FOV > 0)
                     {
                         _lastFov = Cam.Camera.fieldOfView = TargetScriptFrame.FOV;
@@ -246,7 +257,8 @@ namespace Camera2.Middlewares
 
                     Transformer.Position = Vector3.LerpUnclamped(_lastPos, TargetScriptFrame.Position, frameProgress);
                     ApplyRotation(TargetScriptFrame, frameProgress, false);
-
+                    FollowerUsesFakeZoom = IsFakeZoomAllowed(TargetScriptFrame);
+                    
                     if (TargetScriptFrame.FOV > 0f)
                     {
                         Cam.Camera.fieldOfView = Mathf.LerpUnclamped(_lastFov, TargetScriptFrame.FOV, frameProgress);
@@ -359,6 +371,17 @@ namespace Camera2.Middlewares
                     _loadedScript.Frames[i].Position = frame.Position + (frame.RandomPosition.FollowRotation ? frame.Rotation * offset : offset);
                 }
             }
+        }
+
+        private bool IsFakeZoomAllowed(ScriptFrame frame)
+        {
+            return frame is
+                   {
+                       OnFollowerEnableFakeZoom: true, 
+                       FOV: <= 0f
+                   }
+                   && Settings.IsFollowerCam()
+                   && Settings.SmoothFollow.FollowerFakeZoom.IsValid();
         }
     }
 }

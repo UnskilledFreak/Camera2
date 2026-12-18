@@ -19,7 +19,7 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
         nameof(PosX), nameof(PosY), nameof(PosZ),
         nameof(RotX), nameof(RotY), nameof(RotZ),
         nameof(Fov), nameof(Duration), nameof(HoldTime),
-        nameof(Eased), nameof(IgnoreRotation), nameof(SmoothRotation),
+        nameof(Eased), nameof(IgnoreRotation), nameof(SmoothRotation), nameof(EnableFakeZoom),
         nameof(RandomEnabled), nameof(RandomRotation),
         nameof(RandomBoundaryX), nameof(RandomBoundaryY), nameof(RandomBoundaryZ)
     ];
@@ -270,6 +270,20 @@ internal class ScriptStepSettingsViewController : BSMLAutomaticViewController
     [UIAction("ResetRotZ")]
     [UsedImplicitly]
     private void ResetRotZ() => ResetValue(nameof(RotZ), () => SetRotation(2, 0f));
+
+    [UsedImplicitly]
+    internal bool EnableFakeZoom
+    {
+        get => Step?.OnFollowerEnableFakeZoom ?? false;
+        set
+        {
+            if (CanApply() && Step != null)
+            {
+                Step.OnFollowerEnableFakeZoom = value;
+                Coordinator.StepValueChanged(false);
+            }
+        }
+    }
 
     private bool CanApply() => !_isRefreshing && Step != null;
 
