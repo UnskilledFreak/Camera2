@@ -13,4 +13,5 @@ internal class PluginConfig
 
     public virtual float NoodleParentLookupDelay { get; set; } = 0.1f;
     public virtual float TargetParentLookupDelay { get; set; } = 0.5f;
+    public virtual bool EnableSnapping { get; set; } = true;
 }

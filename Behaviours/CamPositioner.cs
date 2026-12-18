@@ -1,6 +1,7 @@
 ﻿using System;
 using Camera2.HarmonyPatches;
 using System.Reflection;
+using Camera2.Configuration;
 using Camera2.Enums;
 using Camera2.Utils;
 using HarmonyLib;
@@ -126,7 +127,7 @@ namespace Camera2.Behaviours
                 return;
             }
 
-            if (_cameraTransformChangeType == CameraTransformChangeType.PushPull)
+            if (_cameraTransformChangeType == CameraTransformChangeType.PushPull && PluginConfig.Instance.EnableSnapping)
             {
                 rotation = Snap(rotation);
             }

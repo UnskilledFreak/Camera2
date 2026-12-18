@@ -35,4 +35,11 @@ internal class ModSettingsViewController : BSMLAutomaticViewController
         get => PluginConfig.Instance.NoodleParentLookupDelay;
         set => PluginConfig.Instance.NoodleParentLookupDelay = value;
     }
+
+    [UsedImplicitly]
+    private bool EnableCameraSnapping
+    {
+        get => PluginConfig.Instance.EnableSnapping;
+        set => PluginConfig.Instance.EnableSnapping = value;
+    }
 }
