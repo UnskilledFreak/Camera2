@@ -260,6 +260,7 @@ The editor brings its own camera. It only exists while the editor is open, shows
 |Eased movement|accelerates and slows down smoothly instead of moving at a constant speed|
 |Follower: Pos only|follower cameras keep looking at their target and only take the position of this step|
 |Follower: smooth Rot|follower cameras turn smoothly when the script switches between looking at the target and the rotation of a step, without it they snap|
+|Follower: Fake Zoom|follower cameras will allow to use fake zoom if configured|
 
 While you edit, the flight path is drawn into the world. It goes from green (start) to red (end), every step has an arrow which shows where the camera looks and the selected step is the big yellow one. If the script loops, a grey line connects the last step with the first one.
 
@@ -284,7 +285,7 @@ Tested with Proton 10 and 11 as well es GE-Proton 10-34 and 11-12.
 ## Changelog
 The first number is the version of the original Camera2 it is based on, the second one is mine.
 - 0.6.119 + 0.9.4
-  - added snap option to plugin (disable camera snap while gabbing cameras)
+  - added snap option to plugin (disable camera snap while grabbing cameras)
   - added the thumbstick camera push and pull movement back
   - added rotation camera positioning
   - added controller mimic camera positioning
