@@ -247,9 +247,14 @@ namespace Camera2.Middlewares
                     _lastPos = Transformer.Position = TargetScriptFrame.Position;
                     ApplyRotation(TargetScriptFrame, 1f, true);
                     FollowerUsesFakeZoom = IsFakeZoomAllowed(TargetScriptFrame);
+                    currentStep = TargetScriptFrame;
                     if (TargetScriptFrame.FOV > 0)
                     {
                         _lastFov = Cam.Camera.fieldOfView = TargetScriptFrame.FOV;
+                    } 
+                    else if (FollowerUsesFakeZoom && _fakeZoomFov > 0f)
+                    {
+                        _lastFov = _fakeZoomFov;
                     }
                 }
                 else if (TargetScriptFrame.StartTime <= _currentAnimationTime)
@@ -269,10 +274,6 @@ namespace Camera2.Middlewares
                     if (TargetScriptFrame.FOV > 0f)
                     {
                         Cam.Camera.fieldOfView = Mathf.LerpUnclamped(_lastFov, TargetScriptFrame.FOV, frameProgress);
-                    }
-                    else if (FollowerUsesFakeZoom && _fakeZoomFov > 0f)
-                    {
-                        _lastFov = _fakeZoomFov;
                     }
 
                     break;
@@ -294,9 +295,6 @@ namespace Camera2.Middlewares
             else if (currentStep is { FOV: <= 0f} && HasFakeZoom())
             {
                 Cam.Camera.fieldOfView = _lastFov;
-            }
-            {
-                
             }
             
             _lastAnimTime = _currentAnimationTime;
@@ -383,16 +381,18 @@ namespace Camera2.Middlewares
             for (var i = 0; i < _sourceScript.Frames.Count; i++)
             {
                 var frame = _sourceScript.Frames[i];
-                if (frame.RandomPosition.Enabled)
+                if (!frame.RandomPosition.Enabled)
                 {
-                    var delta = frame.RandomPosition.Boundary.FromAbsoluteToMiddlePoint();
-                    var offset = new Vector3(
-                        Random.Range(-delta.x, delta.x),
-                        Random.Range(-delta.y, delta.y),
-                        Random.Range(-delta.z, delta.z)
-                    );
-                    _loadedScript.Frames[i].Position = frame.Position + (frame.RandomPosition.FollowRotation ? frame.Rotation * offset : offset);
+                    continue;
                 }
+
+                var delta = frame.RandomPosition.Boundary.FromAbsoluteToMiddlePoint();
+                var offset = new Vector3(
+                    Random.Range(-delta.x, delta.x),
+                    Random.Range(-delta.y, delta.y),
+                    Random.Range(-delta.z, delta.z)
+                );
+                _loadedScript.Frames[i].Position = frame.Position + (frame.RandomPosition.FollowRotation ? frame.Rotation * offset : offset);
             }
         }
         
