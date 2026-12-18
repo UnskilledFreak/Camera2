@@ -24,6 +24,7 @@ namespace Camera2.Middlewares
         private bool _isPaused;
         private ScriptFrame _blendFrame;
         private int _loopIndex;
+        private float _fakeZoomFov;
 
         private ScriptFrame TargetScriptFrame => _loadedScript.Frames[_frameIndex];
 
@@ -74,6 +75,7 @@ namespace Camera2.Middlewares
             _sourceScript = null;
             _frameIndex = 0;
             _lastFov = 0f;
+            _fakeZoomFov = 0f;
             Cam.Camera.fieldOfView = Settings.FOV;
         }
 
@@ -208,9 +210,13 @@ namespace Camera2.Middlewares
             }
 
             Transformer.ApplyAsAbsolute = Settings.IsFollowerCam();
+
+            var fovBeforeSteps = Cam.Camera.fieldOfView;
+            ScriptFrame currentStep = null;
+            
             if (FollowerUsesFakeZoom)
             {
-                _lastFov = Cam.Camera.fieldOfView;
+                _lastFov = _fakeZoomFov = fovBeforeSteps;
             }
 
             for (;;)
@@ -258,10 +264,15 @@ namespace Camera2.Middlewares
                     Transformer.Position = Vector3.LerpUnclamped(_lastPos, TargetScriptFrame.Position, frameProgress);
                     ApplyRotation(TargetScriptFrame, frameProgress, false);
                     FollowerUsesFakeZoom = IsFakeZoomAllowed(TargetScriptFrame);
+                    currentStep = TargetScriptFrame;
                     
                     if (TargetScriptFrame.FOV > 0f)
                     {
                         Cam.Camera.fieldOfView = Mathf.LerpUnclamped(_lastFov, TargetScriptFrame.FOV, frameProgress);
+                    }
+                    else if (FollowerUsesFakeZoom && _fakeZoomFov > 0f)
+                    {
+                        _lastFov = _fakeZoomFov;
                     }
 
                     break;
@@ -276,6 +287,18 @@ namespace Camera2.Middlewares
                 break;
             }
 
+            if (FollowerUsesFakeZoom)
+            {
+                Cam.Camera.fieldOfView = fovBeforeSteps;
+            }
+            else if (currentStep is { FOV: <= 0f} && HasFakeZoom())
+            {
+                Cam.Camera.fieldOfView = _lastFov;
+            }
+            {
+                
+            }
+            
             _lastAnimTime = _currentAnimationTime;
 
             return true;
@@ -372,6 +395,8 @@ namespace Camera2.Middlewares
                 }
             }
         }
+        
+        private bool HasFakeZoom() => Settings.IsFollowerCam() && Settings.SmoothFollow.FollowerFakeZoom.IsValid();
 
         private bool IsFakeZoomAllowed(ScriptFrame frame)
         {
@@ -380,8 +405,7 @@ namespace Camera2.Middlewares
                        OnFollowerEnableFakeZoom: true, 
                        FOV: <= 0f
                    }
-                   && Settings.IsFollowerCam()
-                   && Settings.SmoothFollow.FollowerFakeZoom.IsValid();
+                   && HasFakeZoom();
         }
     }
 }
