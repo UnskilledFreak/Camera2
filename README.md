@@ -167,14 +167,14 @@ Some things you should know:
 - the settings still call it experimental. It works fine for me and my testers but there might be some rough edges left.
 
 ## General settings
-The mod itself only has three general options. There is no UI for them, they are set in two config files:
+The mod itself only has a few general options which can be found in the settings menu.
 
-|Option|File|What it does|
-|--|--|--|
-|AutoSwitchFromCustom|`UserData/Camera2/Scenes.json`|allows the scene to switch back to a default one when a custom one is active|
-|NoodleParentLookupDelay|`UserData/Camera2.json`|the delay (in seconds) on how fast the mod should look for a noodle-track (player movement)|
-|TargetParentLookupDelay|`UserData/Camera2.json`|the delay (in seconds) on how fast the mod should look for a parent (attached and follower cams)|
-|Enable camera snapping|`UserData/Camera2.json`|snaps cameras to rounded numbers to prevent minimal tilting when grabbing and positioning cameras in VR|
+|Option|What it does|
+|--|--|
+|Auto switch from custom scene|allows the scene to switch back to a default one when a custom one is active|
+|Noodle Parent Delay Time|the delay (in seconds) on how fast the mod should look for a noodle-track (player movement)|
+|Target Parent Delay Time|the delay (in seconds) on how fast the mod should look for a parent (attached and follower cams)|
+|Enable camera snapping|snaps cameras to rounded numbers to prevent minimal tilting when grabbing and positioning cameras in VR|
 
 ## Scenes
 Where CameraPlus has profiles, Camera2 has scenes. A scene is nothing more than a list of cameras which are active in a certain situation like being in the menu, playing a map or watching a replay. The mod switches between them on its own.
@@ -261,9 +261,9 @@ The editor brings its own camera. It only exists while the editor is open, shows
 |Eased movement|accelerates and slows down smoothly instead of moving at a constant speed|
 |Follower: Pos only|follower cameras keep looking at their target and only take the position of this step|
 |Follower: smooth Rot|follower cameras turn smoothly when the script switches between looking at the target and the rotation of a step, without it they snap|
-|Follower: Fake Zoom|follower cameras will allow to use fake zoom if configured|
+|Follower: Fake Zoom|follower cameras will allow to use fake zoom if configured. A step with FOV > 0 will override this.|
 
-While you edit, the flight path is drawn into the world. It goes from green (start) to red (end), every step has an arrow which shows where the camera looks and the selected step is the big yellow one. If the script loops, a grey line connects the last step with the first one.
+While you edit, the flight path is drawn into the world. It goes from green (start) to red (end), every step has an arrow which shows where the camera looks and the selected step is the big yellow one. If the script loops, a gray line connects the last step with the first one.
 
 A script needs at least two steps to be playable. Everything is saved on its own to `UserData/Camera2/MovementScripts`. Files you copy into that folder by hand show up after a restart or `Ctrl + Shift + F1`.
 
